@@ -29,7 +29,7 @@
 | G8 | GitHub Action / CI | composite action + PR 示例 + 本仓 CI | ✅ | `action.yml`、`.github/workflows/ci.yml`、`examples/pr-gate.yml` |
 | G9 | 三个可运行案例 | 干净放行 / 网络拆分拦截 / 焊盘漂移拦截 | ✅ | `python cases/run_cases.py` |
 | G10 | 演示视频 | 3 分钟，展示 PR 审查与拦截 | 🚧 | `docs/demo.md` |
-| G11 | MCP / 多模型兼容 | MCP 工具 + ≥2 家模型可复现记录 | 🚧 可选加分 | 待实现 |
+| G11 | MCP / 多模型兼容 | 只读 MCP Server（3 工具）+ Agent Skill；≥2 家模型可复现记录 | 🚧 MCP 已完成，多模型待跑 | `boardsentinel/mcp.py`；`tests/test_mcp.py`；`docs/mcp.md` |
 
 ## C. 验收命令（可直接复现）
 

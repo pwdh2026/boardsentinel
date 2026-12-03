@@ -12,6 +12,7 @@ from .audit import SOLID, run_audit, summarize
 from .diff import run_diff
 from .gate import GateConfig, run_gate
 from .manifest import build_manifest, verify_manifest
+from .mcp import main as run_mcp
 from .model import Project
 from .project import load_project
 from .report import render_console, render_markdown
@@ -164,6 +165,10 @@ def cmd_verify_manifest(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mcp(_args: argparse.Namespace) -> int:
+    return run_mcp()
+
+
 def cmd_doctor(_args: argparse.Namespace) -> int:
     print("BoardSentinel doctor")
     print(f"  version: {__version__}")
@@ -225,6 +230,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_verify.add_argument("manifest", help="manifest JSON produced by `manifest`")
     p_verify.set_defaults(func=cmd_verify_manifest)
+
+    p_mcp = sub.add_parser("mcp", help="run the read-only MCP stdio server")
+    p_mcp.set_defaults(func=cmd_mcp)
 
     p_doctor = sub.add_parser("doctor", help="environment sanity check")
     p_doctor.set_defaults(func=cmd_doctor)

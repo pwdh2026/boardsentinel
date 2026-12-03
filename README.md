@@ -111,6 +111,14 @@ python cases/run_cases.py
 
 ---
 
+## MCP：让 Agent 调用审查能力
+
+```bash
+boardsentinel mcp   # read-only stdio MCP server
+```
+
+提供 `boardsentinel_check` / `boardsentinel_diff` / `boardsentinel_gate` 三个工具，只读、不改工程；配置与提示词见 [`docs/mcp.md`](docs/mcp.md)，Agent 侧技能说明见 [`skills/boardsentinel/SKILL.md`](skills/boardsentinel/SKILL.md)。
+
 ## GitHub Action
 
 仓库内置 composite action（见 [`action.yml`](action.yml)）：
