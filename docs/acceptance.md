@@ -41,7 +41,7 @@
 ```bash
 python -m pip install -e ".[dev]"
 python -m pytest                     # 14 passed
-python cases/run_cases.py            # All 3 cases passed
+python cases/run_cases.py            # All 4 cases passed
 python -m boardsentinel gate cases/case2-net-split/head \
   --base cases/case2-net-split/base --report /tmp/gate.md   # exit 1
 ```

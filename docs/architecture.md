@@ -94,7 +94,26 @@
 - 每个工程文件的 SHA-256 写入报告；报告与 commit 绑定后可证明放行对象。
 - 交付包（Gerber/BOM/CPL）目前只做文件证据绑定，不做铜层连通性反推；这是刻意划出的边界。
 
-## 6. 非目标
+## 6. 交付包结构核验（cam）
+
+`cam.py` 不重建铜层连通性，只核验“发板那一包”与工程是否同一版本：
+
+- 输入：Gerber ZIP/目录（自动展开）、可选 BOM/CPL CSV；
+- Gerber：按文件名/X2 `%TF.FileFunction` 分类铜层/阻焊/丝印/钢网/外形，统计 bbox/闪盘/走线；
+- Drill：Excellon 工具表、孔数、最小孔径；
+- 板框：Gerber outline bbox vs `.eprj3` 板框（mil→mm）比较；
+- BOM/CPL：自动识别 UTF‑16/UTF‑8 与制表符/逗号，比较位号、封装、值、CPL 面；
+- 证据：文件 SHA-256 由 `manifest`/`verify-manifest` 绑定；
+- 明确不做：边缘间距、环宽、阻焊坝等几何检查（可用 PyGerber 作为 P0.1 扩展）。
+
+## 7. 基线与策略
+
+- `--base-ref`：`gitref.py` 用临时 worktree 检出 tag/branch/commit，gate 结束后清理；
+- `net_aliases`：有意合并的网（如 PGND/DGND→GND）在比较前归一；
+- `known exceptions`：按 code/designator/pin/net 匹配，命中后输出 `EXCEPTION_APPLIED`（带 reason/owner），不静默隐藏；
+- SARIF/HTML：同一 GateResult 的机器可读与人类可读输出。
+
+## 8. 非目标
 
 - 不做生成器（官方 `easyeda-eprj3-skill` 已覆盖）；
 - 不做“一键修复”（修复属于 Agent 赛道，且需要编辑权限与回滚护栏）；

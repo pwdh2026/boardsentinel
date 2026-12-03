@@ -72,7 +72,17 @@ echo $?   # 1
 
 旁白：gate 返回 1，CI 可以直接拦下 PR；报告把放行对象绑定到具体文件哈希。
 
-## 2:20–2:50 交付包证据
+## 2:05–2:35 交付包结构核验
+
+终端：
+
+```bash
+python -m boardsentinel gate cases/case1-clean/project   --artifacts tests/fixtures/blink-exports --html /tmp/gate.html
+```
+
+旁白：不仅看工程文件，还看真正发给板厂的那一包：Gerber 层、板框、钻孔、BOM/CPL 位号。缺钻孔文件的 case4 会返回 `CAM_DRILL_MISSING`。
+
+## 2:35–2:50 交付包证据
 
 终端：
 

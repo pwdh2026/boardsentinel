@@ -1,6 +1,7 @@
 # BoardSentinel · 改版哨兵
 
 [![ci](https://github.com/pwdh2026/boardsentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/pwdh2026/boardsentinel/actions/workflows/ci.yml)
+[![action-selftest](https://github.com/pwdh2026/boardsentinel/actions/workflows/action-selftest.yml/badge.svg)](https://github.com/pwdh2026/boardsentinel/actions/workflows/action-selftest.yml)
 [![repo](https://img.shields.io/badge/GitHub-pwdh2026%2Fboardsentinel-181717)](https://github.com/pwdh2026/boardsentinel)
 
 **给嘉立创EDA（EasyEDA Pro）`.eprj3` 工程做的硬件改版审查与发布闸门。**
