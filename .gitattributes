@@ -1,0 +1,15 @@
+# EasyEDA Pro V3 logs are LF-delimited; never let Git convert them.
+*.esch2 -text
+*.epcb2 -text
+*.epan2 -text
+*.eprj3 -text
+*.ecfg -text
+*.evar -text
+
+*.py text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.png binary

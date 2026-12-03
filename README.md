@@ -94,6 +94,18 @@ python cases/run_cases.py
 
 ![blink pcb](docs/assets/blink-pcb.png)
 
+### 真实开源工程验证
+
+在 [`UnCrash-ORG/esp32_s3_central_control`](https://github.com/UnCrash-ORG/esp32_s3_central_control)（`lceda/Robot.eprj3`，commit `186f13c`）上实测：
+
+- 80 个位号、61 个网络、282 个焊盘网络；检查耗时约 0.77 s；
+- **50/50 个命名网络的引脚集合与官方 `netlist.js` 完全一致**；
+- 闸门只留下 **2 条 solid**：`D1.1`/`D1.2` 的焊盘网络互换；
+- 官方 `erc.js` 对同一工程报 101 条错误，其中包含同一处 D1；其余大量是自动网名差异（`N$…` vs `$2N…`）与地别名（DGND/PGND vs GND），BoardSentinel 将其降级为 info；
+- 另有 124 条“无法验证”的信息项（未恢复的引脚、未命名导线等），如实报告而不拦截。
+
+详细命令、输出与限制见 [`docs/validation.md`](docs/validation.md)。
+
 ---
 
 ## GitHub Action

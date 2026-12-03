@@ -1,4 +1,14 @@
-"""Schematic parsing: symbols, components, wires and pin-to-net recovery."""
+"""Schematic parsing: symbols, components, wires and pin-to-net recovery.
+
+Net recovery follows the same contract as the official EasyEDA Pro tooling:
+
+- a pin connects to a wire only when a wire endpoint lands on the pin tip;
+- a wire group names its segments through a ``NET`` attribute;
+- power/port symbols name nets through ``Global Net Name`` (and legacy ``Name``);
+- net labels are ``_NETLABEL_`` attributes sitting on a wire;
+- groups with several unnamed pins get auto names (``N$1``...), which are
+  unstable across tools and are treated as unverifiable by the audit layer.
+"""
 
 from __future__ import annotations
 
@@ -13,23 +23,26 @@ from .model import Component, Net, PinDef, PinNet, Schematic, SymbolDef
 NET_FLAG_TYPES = {18, 19}
 NON_ELECTRICAL_TYPES = {20, 21}
 SHORT_SYMBOL_TYPE = 22
+COORD_TOL = 1e-3
 
 
 def _norm_key(key: Any) -> str:
     return str(key or "").strip().lower().replace(" ", "").replace("_", "")
 
 
-def _attr_map(doc: Document, parent_id: str) -> dict[str, str]:
-    out: dict[str, str] = {}
+def _attrs_by_parent(doc: Document) -> dict[str, dict[str, str]]:
+    out: dict[str, dict[str, str]] = {}
     for rec in doc.by_type("ATTR"):
         body = rec.body
-        if not isinstance(body, dict) or body.get("parentId") != parent_id:
+        if not isinstance(body, dict) or body.get("parentId") is None:
             continue
         key = body.get("key")
         if key is None:
             continue
         value = body.get("value")
-        out[str(key)] = "" if value is None else str(value)
+        out.setdefault(str(body["parentId"]), {})[str(key)] = (
+            "" if value is None else str(value)
+        )
     return out
 
 
@@ -61,12 +74,12 @@ def build_symbols(files: Iterable[ParsedFile], warnings: list[str]) -> dict[str,
                 name=_doc_name(doc),
                 symbol_type=_symbol_type(doc),
             )
-            pin_attrs: dict[str, dict[str, str]] = {}
+            attrs_by_parent = _attrs_by_parent(doc)
             for rec in doc.by_type("PIN"):
                 if not isinstance(rec.body, dict) or rec.id is None:
                     continue
                 part_id = str(rec.body.get("partId") or "")
-                attrs = _attr_map(doc, rec.id)
+                attrs = attrs_by_parent.get(rec.id, {})
                 number = None
                 name = ""
                 for key, value in attrs.items():
@@ -97,6 +110,16 @@ class WireGroup:
     segments: list[tuple[float, float, float, float]]
 
 
+@dataclass
+class Terminal:
+    designator: str
+    number: str
+    x: float
+    y: float
+    hint: str | None
+    page: str
+
+
 def _transform(
     x: float, y: float, rotation: float, mirror: bool, ox: float, oy: float
 ) -> tuple[float, float]:
@@ -109,8 +132,12 @@ def _transform(
     return ox + xr, oy + yr
 
 
+def _round_point(x: float, y: float) -> tuple[float, float]:
+    return round(x, 3), round(y, 3)
+
+
 def _point_on_segment(
-    px: float, py: float, x1: float, y1: float, x2: float, y2: float, tol: float = 1e-4
+    px: float, py: float, x1: float, y1: float, x2: float, y2: float, tol: float = COORD_TOL
 ) -> bool:
     dx, dy = x2 - x1, y2 - y1
     length = math.hypot(dx, dy)
@@ -128,19 +155,22 @@ def _load_wires(doc: Document) -> list[WireGroup]:
     for rec in doc.by_type("WIRE"):
         if rec.id is None:
             continue
-        attrs = _attr_map(doc, rec.id)
-        net = None
-        for key, value in attrs.items():
-            if _norm_key(key) == "net" and value:
-                net = value
-                break
-        wires[rec.id] = WireGroup(net=net, segments=[])
+        wires[rec.id] = WireGroup(net=None, segments=[])
+    for rec in doc.by_type("ATTR"):
+        body = rec.body
+        if not isinstance(body, dict) or body.get("key") != "NET":
+            continue
+        wire = wires.get(str(body.get("parentId") or ""))
+        if wire is None:
+            continue
+        value = body.get("value")
+        if value:
+            wire.net = str(value)
     for rec in doc.by_type("LINE"):
         body = rec.body
         if not isinstance(body, dict):
             continue
-        group_id = str(body.get("lineGroup") or "")
-        group = wires.get(group_id)
+        group = wires.get(str(body.get("lineGroup") or ""))
         if group is None:
             continue
         try:
@@ -158,8 +188,19 @@ def _load_wires(doc: Document) -> list[WireGroup]:
 
 
 def _net_labels(doc: Document) -> list[tuple[float, float, str]]:
-    """Best-effort support for standalone net labels (NETLABEL records)."""
     labels: list[tuple[float, float, str]] = []
+    for rec in doc.by_type("ATTR"):
+        body = rec.body
+        if not isinstance(body, dict) or body.get("key") != "_NETLABEL_":
+            continue
+        net = body.get("value")
+        x, y = body.get("x"), body.get("y")
+        if not net or x is None or y is None:
+            continue
+        try:
+            labels.append((float(x), float(y), str(net)))
+        except (TypeError, ValueError):
+            continue
     for rec in doc.by_type("NETLABEL"):
         body = rec.body
         if not isinstance(body, dict):
@@ -176,6 +217,33 @@ def _net_labels(doc: Document) -> list[tuple[float, float, str]]:
     return labels
 
 
+class _UnionFind:
+    def __init__(self, size: int) -> None:
+        self.parent = list(range(size))
+
+    def find(self, item: int) -> int:
+        parent = self.parent
+        while parent[item] != item:
+            parent[item] = parent[parent[item]]
+            item = parent[item]
+        return item
+
+    def union(self, left: int, right: int) -> None:
+        root_left, root_right = self.find(left), self.find(right)
+        if root_left != root_right:
+            self.parent[root_right] = root_left
+
+
+@dataclass
+class _Segment:
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    net: str | None
+    wire: int
+
+
 def build_schematic(
     files: Iterable[ParsedFile],
     symbols: dict[str, SymbolDef],
@@ -183,8 +251,6 @@ def build_schematic(
     warnings: list[str],
 ) -> Schematic:
     schematic = Schematic()
-    terminals: list[tuple[str, str, float, float, str | None, str]] = []
-    # (designator, pin number, x, y, net hint, page)
     wire_net_by_page: dict[str, set[str]] = {}
 
     for parsed in files:
@@ -197,12 +263,14 @@ def build_schematic(
                 if wire.net:
                     wire_net_by_page[page].add(wire.net)
             labels = _net_labels(doc)
+            attrs_by_parent = _attrs_by_parent(doc)
+            terminals: list[Terminal] = []
 
             for rec in doc.by_type("COMPONENT"):
                 body = rec.body
                 if not isinstance(body, dict) or rec.id is None:
                     continue
-                attrs = _attr_map(doc, rec.id)
+                attrs = dict(attrs_by_parent.get(rec.id, {}))
                 body_attrs = body.get("attrs")
                 if isinstance(body_attrs, dict):
                     for key, value in body_attrs.items():
@@ -211,37 +279,34 @@ def build_schematic(
                 symbol_uuid = attrs.get("Symbol") or ""
                 symbol = symbols.get(symbol_uuid)
                 designator = (attrs.get("Designator") or "").strip()
-                net_hint = None
-                for key in ("Name", "NET", "Net"):
-                    if attrs.get(key):
-                        net_hint = attrs[key]
-                        break
-                if symbol is not None and symbol.symbol_type in NET_FLAG_TYPES:
+                global_net = (attrs.get("Global Net Name") or "").strip()
+                hint = global_net or _first_nonempty(attrs, ("Name", "NET", "Net"))
+                x = float(body.get("x", 0.0) or 0.0)
+                y = float(body.get("y", 0.0) or 0.0)
+                rotation = float(body.get("rotation", 0.0) or 0.0)
+                mirror = bool(body.get("isMirror"))
+                pins = symbol.pins_for(str(body.get("partId") or "")) if symbol else {}
+
+                if global_net or (
+                    not designator
+                    and (hint or (symbol is not None and symbol.symbol_type in NET_FLAG_TYPES))
+                ):
+                    net_name = hint or (symbol.name if symbol else "") or None
                     schematic.net_flags.append(
-                        {
-                            "page": page,
-                            "net": net_hint or symbol.name,
-                            "symbol": symbol.name,
-                        }
+                        {"page": page, "net": net_name or "", "symbol": symbol.name if symbol else ""}
                     )
-                    for pin in symbol.pins_for(str(body.get("partId") or "")).values():
-                        tx, ty = _transform(
-                            pin.x,
-                            pin.y,
-                            float(body.get("rotation", 0.0) or 0.0),
-                            bool(body.get("isMirror")),
-                            float(body.get("x", 0.0) or 0.0),
-                            float(body.get("y", 0.0) or 0.0),
-                        )
-                        terminals.append(
-                            ("", "", tx, ty, net_hint or symbol.name, page)
-                        )
+                    if net_name:
+                        terminals.append(Terminal("", "", x, y, net_name, page))
+                        for pin in pins.values():
+                            tx, ty = _transform(pin.x, pin.y, rotation, False, x, y)
+                            terminals.append(Terminal("", "", tx, ty, net_name, page))
                     continue
                 if symbol is not None and symbol.symbol_type in NON_ELECTRICAL_TYPES:
                     continue
                 if not designator:
                     continue
-                device_name, device_uuid = _device_info(attrs, body_attrs, doc_names)
+
+                device_name, device_uuid = _device_info(attrs, doc_names)
                 footprint_uuid = attrs.get("Footprint") or None
                 footprint_name = attrs.get("FootprintName") or (
                     doc_names.get(footprint_uuid) if footprint_uuid else None
@@ -255,51 +320,32 @@ def build_schematic(
                     footprint_uuid=footprint_uuid,
                     value=attrs.get("Value") or attrs.get("Name") or None,
                     attributes=attrs,
-                    x=float(body.get("x", 0.0) or 0.0),
-                    y=float(body.get("y", 0.0) or 0.0),
-                    rotation=float(body.get("rotation", 0.0) or 0.0),
-                    mirror=bool(body.get("isMirror")),
+                    x=x,
+                    y=y,
+                    rotation=rotation,
+                    mirror=mirror,
                 )
                 if symbol is not None and symbol.symbol_type == SHORT_SYMBOL_TYPE:
                     warnings.append(
                         f"{page}:{designator}: short symbol is not resolved by BoardSentinel; "
                         "nets joined by this symbol are reported as separate"
                     )
-                pins = symbol.pins_for(str(body.get("partId") or "")) if symbol else {}
                 for pin in pins.values():
-                    tx, ty = _transform(
-                        pin.x,
-                        pin.y,
-                        component.rotation,
-                        component.mirror,
-                        component.x,
-                        component.y,
-                    )
+                    tx, ty = _transform(pin.x, pin.y, rotation, False, x, y)
                     component.pins[pin.number] = PinNet(
                         number=pin.number, name=pin.name, net=None
                     )
-                    terminals.append((designator, pin.number, tx, ty, None, page))
+                    terminals.append(Terminal(designator, pin.number, tx, ty, None, page))
                 _attach_component(schematic, component, page, warnings)
 
-            # Net labels: attach a terminal whose hint is the label name.
             for x, y, net in labels:
-                terminals.append(("", "", x, y, net, page))
+                terminals.append(Terminal("", "", x, y, net, page))
 
-            # Resolve pin nets against this page's wire geometry.
-            _resolve_terminals(
-                terminals=[t for t in terminals if t[5] == page],
-                wires=wires,
-                schematic=schematic,
-                page=page,
-                warnings=warnings,
-            )
+            _resolve_page(terminals, wires, schematic, page, warnings)
 
-    # Build the net table from resolved pins.
     for designator, component in schematic.components.items():
         for number, pin in component.pins.items():
-            if pin.net is None or pin.net == "":
-                continue
-            if pin.net.startswith("__SHORT__"):
+            if pin.net is None or pin.net == "" or pin.net.startswith("__SHORT__"):
                 continue
             net = schematic.nets.setdefault(pin.net, Net(name=pin.net))
             net.endpoints.add((designator, number))
@@ -311,10 +357,15 @@ def build_schematic(
     return schematic
 
 
+def _first_nonempty(attrs: dict[str, str], keys: Iterable[str]) -> str | None:
+    for key in keys:
+        if attrs.get(key):
+            return attrs[key]
+    return None
+
+
 def _device_info(
-    attrs: dict[str, str],
-    body_attrs: dict | None,
-    doc_names: dict[str, str],
+    attrs: dict[str, str], doc_names: dict[str, str]
 ) -> tuple[str | None, str | None]:
     raw = attrs.get("DeviceName")
     if raw:
@@ -352,43 +403,159 @@ def _attach_component(
             )
 
 
-def _resolve_terminals(
-    terminals: list[tuple[str, str, float, float, str | None, str]],
+def _resolve_page(
+    terminals: list[Terminal],
     wires: list[WireGroup],
     schematic: Schematic,
     page: str,
     warnings: list[str],
 ) -> None:
-    for designator, number, x, y, hint, _page in terminals:
-        touching: set[str] = set()
-        for wire in wires:
-            if not wire.net:
+    segments: list[_Segment] = []
+    wire_segments: list[list[int]] = []
+    for wire_index, wire in enumerate(wires):
+        current: list[int] = []
+        for x1, y1, x2, y2 in wire.segments:
+            current.append(len(segments))
+            segments.append(_Segment(x1, y1, x2, y2, wire.net, wire_index))
+        wire_segments.append(current)
+    if not segments:
+        for terminal in terminals:
+            if not terminal.designator:
                 continue
-            if any(_point_on_segment(x, y, *seg) for seg in wire.segments):
-                touching.add(wire.net)
-        if hint:
-            touching.add(hint)
-        if not designator:
-            # Net flag / label terminal: nothing to assign, but flag conflicts.
+            component = schematic.components.get(terminal.designator)
+            if component and terminal.number in component.pins:
+                warnings.append(
+                    f"{page}:{terminal.designator}.{terminal.number}: pin is not connected "
+                    "to any named wire"
+                )
+        return
+
+    uf = _UnionFind(len(segments))
+    endpoint_owner: dict[tuple[float, float], int] = {}
+    for index, segment in enumerate(segments):
+        for x, y in ((segment.x1, segment.y1), (segment.x2, segment.y2)):
+            key = _round_point(x, y)
+            if key in endpoint_owner:
+                uf.union(index, endpoint_owner[key])
+            else:
+                endpoint_owner[key] = index
+    # A named wire group is one logical wire even if its runs are disjoint.
+    for wire_index, wire in enumerate(wires):
+        if wire.net and wire_segments[wire_index]:
+            first = wire_segments[wire_index][0]
+            for other in wire_segments[wire_index][1:]:
+                uf.union(first, other)
+
+    root_nets: dict[int, set[str]] = {}
+    for index, segment in enumerate(segments):
+        if segment.net:
+            root_nets.setdefault(uf.find(index), set()).add(segment.net)
+
+    def roots_on_segment(x: float, y: float) -> set[int]:
+        roots: set[int] = set()
+        for index, segment in enumerate(segments):
+            if _point_on_segment(x, y, segment.x1, segment.y1, segment.x2, segment.y2):
+                roots.add(uf.find(index))
+        return roots
+
+    def roots_at_endpoint(x: float, y: float) -> set[int]:
+        key = _round_point(x, y)
+        roots: set[int] = set()
+        for index, segment in enumerate(segments):
+            if _round_point(segment.x1, segment.y1) == key or _round_point(
+                segment.x2, segment.y2
+            ) == key:
+                roots.add(uf.find(index))
+        return roots
+
+    # Labels/flags name every wire they touch.
+    point_hints: dict[tuple[float, float], set[str]] = {}
+    for terminal in terminals:
+        if terminal.designator or not terminal.hint:
             continue
-        component = schematic.components.get(designator)
-        if component is None:
+        roots = roots_on_segment(terminal.x, terminal.y)
+        if not roots:
+            point_hints.setdefault(_round_point(terminal.x, terminal.y), set()).add(
+                terminal.hint
+            )
             continue
-        pin = component.pins.get(number)
-        if pin is None:
+        for root in roots:
+            root_nets.setdefault(root, set()).add(terminal.hint)
+
+    for root, nets in root_nets.items():
+        if len(nets) > 1:
+            warnings.append(
+                f"{page}: connected wire network carries multiple net names: "
+                f"{', '.join(sorted(nets))}"
+            )
+
+    pin_roots: dict[tuple[str, str], set[int]] = {}
+    pin_points: dict[tuple[str, str], tuple[float, float]] = {}
+    for terminal in terminals:
+        if not terminal.designator:
             continue
-        if len(touching) > 1:
-            combined = "|".join(sorted(touching))
+        component = schematic.components.get(terminal.designator)
+        if component is None or terminal.number not in component.pins:
+            continue
+        pin = component.pins[terminal.number]
+        roots = roots_at_endpoint(terminal.x, terminal.y)
+        pin_roots[(terminal.designator, terminal.number)] = roots
+        pin_points[(terminal.designator, terminal.number)] = _round_point(
+            terminal.x, terminal.y
+        )
+        nets: set[str] = set()
+        for root in roots:
+            nets.update(root_nets.get(root, set()))
+        nets.update(point_hints.get(_round_point(terminal.x, terminal.y), set()))
+        if len(nets) > 1:
+            combined = "|".join(sorted(nets))
             pin.net = f"__SHORT__({combined})"
             warnings.append(
-                f"{page}:{designator}.{number}: pin touches wires of different nets: "
-                f"{combined}"
+                f"{page}:{terminal.designator}.{terminal.number}: pin touches wires of "
+                f"different nets: {combined}"
             )
-        elif len(touching) == 1:
-            pin.net = next(iter(touching))
+        elif len(nets) == 1:
+            pin.net = next(iter(nets))
         else:
-            pin.net = hint
+            pin.net = None
+
+    # A power flag sitting directly on a pin names the point.
+    point_nets: dict[tuple[float, float], set[str]] = {}
+    for key, point in pin_points.items():
+        pin = schematic.components[key[0]].pins[key[1]]
+        if pin.net and not pin.net.startswith("__SHORT__"):
+            point_nets.setdefault(point, set()).add(pin.net)
+    for key, point in pin_points.items():
+        pin = schematic.components[key[0]].pins[key[1]]
+        if pin.net is not None:
+            continue
+        nets = point_nets.get(point, set())
+        if len(nets) == 1:
+            pin.net = next(iter(nets))
+
+    # Two or more unnamed pins in one group become an auto net (N$1...).
+    groups: dict[Any, list[tuple[str, str]]] = {}
+    for key, roots in pin_roots.items():
+        pin = schematic.components[key[0]].pins[key[1]]
+        if pin.net is not None:
+            continue
+        if roots:
+            group_key: Any = ("r", tuple(sorted(roots)))
+        else:
+            group_key = ("p", pin_points[key])
+        groups.setdefault(group_key, []).append(key)
+    auto_index = 0
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        auto_index += 1
+        name = f"N${auto_index}"
+        for designator, number in group:
+            schematic.components[designator].pins[number].net = name
+
+    for key, _roots in pin_roots.items():
+        pin = schematic.components[key[0]].pins[key[1]]
         if pin.net is None:
             warnings.append(
-                f"{page}:{designator}.{number}: pin is not connected to any wire"
+                f"{page}:{key[0]}.{key[1]}: pin is not connected to any named wire"
             )

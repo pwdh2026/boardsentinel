@@ -38,3 +38,26 @@ def test_split_project_has_mismatch_and_single_pin_advice():
     findings = run_audit(load_project(FIXTURES / "blink-net-split"))
     assert any(f.code == "PIN_NET_MISMATCH" and f.severity == SOLID for f in findings)
     assert any(f.code == "SINGLE_PIN_NET" for f in findings)
+
+def _audit_with_nets(sch_net, pcb_net):
+    project = load_project(FIXTURES / "blink-clean")
+    project.schematic.components["R1"].pins["2"].net = sch_net
+    project.pcb.pad_nets[("R1", "2")] = pcb_net
+    return run_audit(project)
+
+
+def test_ground_alias_is_informational():
+    findings = _audit_with_nets("DGND", "GND")
+    assert _solid(findings) == []
+    assert any(f.code == "GROUND_NET_ALIAS" for f in findings)
+
+
+def test_autonet_name_difference_is_informational():
+    findings = _audit_with_nets("N$6", "$2N6")
+    assert _solid(findings) == []
+    assert any(f.code == "AUTONET_NAME_DIFF" for f in findings)
+
+
+def test_real_mismatch_still_blocks():
+    findings = _audit_with_nets("LED_A", "CTRL")
+    assert any(f.code == "PIN_NET_MISMATCH" and f.severity == SOLID for f in findings)

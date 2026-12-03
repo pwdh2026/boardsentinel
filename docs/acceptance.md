@@ -20,9 +20,9 @@
 | 编号 | 目标 | 验收标准 | 状态 | 证据 |
 |---|---|---|---|---|
 | G1 | `.eprj3` 日志解析 | DOCHEAD 分组、ticket 最终一致性、删除记录、V3 行格式 | ✅ | `boardsentinel/log.py`；`tests/test_log.py` |
-| G2 | 规范模型与网表重建 | 从符号/实例/导线几何重建引脚网络；blink 与官方 `netcheck` 及**客户端导出的 Protel2 网表**逐引脚一致 | ✅ | `boardsentinel/sch.py`；`tests/test_project.py`；客户端 4.1.60 实测 |
+| G2 | 规范模型与网表重建 | 从符号/实例/导线几何重建引脚网络；blink 与官方 `netcheck` 及**客户端导出的 Protel2 网表**逐引脚一致；真实工程 50/50 命名网络与官方 netlist 一致 | ✅ | `boardsentinel/sch.py`；`tests/test_project.py`；`docs/validation.md` |
 | G3 | PCB 模型 | 器件、`PAD_NET`、网络表、板框、叠层 | ✅ | `boardsentinel/pcb.py` |
-| G4 | 三方交叉核验 | 原理图 ↔ PCB ↔ BOM 级属性；solid 仅来自确定性判据 | ✅ | `boardsentinel/audit.py`；`tests/test_audit.py` |
+| G4 | 三方交叉核验 | 原理图 ↔ PCB ↔ BOM 级属性；solid 仅来自确定性判据；真实工程仅 2 条 solid，且与官方 ERC 指向同一处 D1 | ✅ | `boardsentinel/audit.py`；`tests/test_audit.py`；`docs/validation.md` |
 | G5 | 语义 diff | 网络拆分/合并/重命名/端点变化、器件换型、焊盘漂移、板框/叠层 | ✅ | `boardsentinel/diff.py`；`tests/test_diff.py` |
 | G6 | 发布闸门 | 策略控制拦截项；`DIFF_REQUIRED`；退出码 | ✅ | `boardsentinel/gate.py`；`tests/test_gate.py` |
 | G7 | 报告与证据 | Markdown/JSON；工程与交付包 SHA-256；`manifest` / `verify-manifest`；局限说明 | ✅ | `boardsentinel/report.py`、`boardsentinel/manifest.py`；`tests/test_manifest.py` |

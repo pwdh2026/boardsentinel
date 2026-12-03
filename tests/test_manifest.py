@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 
 from boardsentinel.manifest import build_manifest, verify_manifest
@@ -22,16 +23,15 @@ def test_manifest_roundtrip_detects_changed_artifact(tmp_path):
 
 
 def test_manifest_detects_changed_project_file(tmp_path):
-    project = load_project(FIXTURES / "blink-clean")
+    project_dir = tmp_path / "blink-clean"
+    shutil.copytree(FIXTURES / "blink-clean", project_dir)
+    project = load_project(project_dir)
     manifest = build_manifest(project)
     manifest_path = tmp_path / "manifest.json"
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
     target = project.root / "sch" / "Schematic1" / "P1.esch2"
-    original = target.read_text(encoding="utf-8")
-    try:
-        target.write_text(original + "\n", encoding="utf-8")
-        issues = verify_manifest(manifest_path)
-        assert any("changed project file" in issue for issue in issues)
-    finally:
-        target.write_text(original, encoding="utf-8")
+    with target.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n")
+    issues = verify_manifest(manifest_path)
+    assert any("changed project file" in issue for issue in issues)

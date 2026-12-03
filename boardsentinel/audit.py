@@ -11,6 +11,7 @@ they cannot justify from the project data.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -23,6 +24,24 @@ ADVICE = "advice"
 
 UNCONNECTED = {"", "NC", "DNC", "N/C", "NO_CONNECT"}
 SUPPLY_PREFIXES = ("VCC", "VDD", "+", "GND", "VSS", "VBUS", "VBAT", "3V3", "5V", "12V")
+AUTO_NET_RE = re.compile(r"^(?:N\$\d+|\$[0-9]?N\d+|\$N\d+)$", re.IGNORECASE)
+GROUND_NAMES = {
+    "GND", "AGND", "DGND", "PGND", "SGND", "GNDA", "GNDD",
+    "VSS", "0V", "EARTH", "CHASSIS", "GNDPWR",
+}
+
+
+def _is_auto_net(name: str | None) -> bool:
+    return bool(name and AUTO_NET_RE.match(name.strip()))
+
+
+def _is_ground_like(name: str | None) -> bool:
+    if not name:
+        return False
+    upper = name.strip().upper()
+    if upper in GROUND_NAMES:
+        return True
+    return upper.startswith("GND") or upper.startswith("VSS") or upper.endswith("GND")
 
 
 @dataclass
@@ -149,19 +168,41 @@ def run_audit(project: Project) -> list[Finding]:
                     )
                     continue
                 if _norm_net(sch_net) != _norm_net(pcb_net):
-                    findings.append(
-                        Finding(
-                            "PIN_NET_MISMATCH",
-                            SOLID,
-                            f"{designator}.{number}: schematic net {sch_net!r} != PCB pad net {pcb_net!r}",
-                            {
-                                "designator": designator,
-                                "pin": number,
-                                "schematic_net": sch_net,
-                                "pcb_net": pcb_net,
-                            },
+                    details = {
+                        "designator": designator,
+                        "pin": number,
+                        "schematic_net": sch_net,
+                        "pcb_net": pcb_net,
+                    }
+                    if _is_auto_net(sch_net) or _is_auto_net(pcb_net):
+                        findings.append(
+                            Finding(
+                                "AUTONET_NAME_DIFF",
+                                INFO,
+                                f"{designator}.{number}: auto-generated net names differ "
+                                f"({sch_net!r} vs {pcb_net!r}); not treated as a disconnect",
+                                details,
+                            )
                         )
-                    )
+                    elif _is_ground_like(sch_net) and _is_ground_like(pcb_net):
+                        findings.append(
+                            Finding(
+                                "GROUND_NET_ALIAS",
+                                INFO,
+                                f"{designator}.{number}: ground aliases {sch_net!r} vs {pcb_net!r}; "
+                                "verify the intended net-tie/pour strategy",
+                                details,
+                            )
+                        )
+                    else:
+                        findings.append(
+                            Finding(
+                                "PIN_NET_MISMATCH",
+                                SOLID,
+                                f"{designator}.{number}: schematic net {sch_net!r} != PCB pad net {pcb_net!r}",
+                                details,
+                            )
+                        )
             for pad, net in sorted(pad_nets.items()):
                 if pad not in sch_pins:
                     findings.append(
