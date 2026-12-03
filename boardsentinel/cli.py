@@ -19,6 +19,7 @@ from .model import Project
 from .project import load_project
 from .report import render_console, render_markdown
 from .sarif import write_sarif
+from .htmlreport import write_html
 
 
 def _load(path: str) -> Project:
@@ -161,6 +162,8 @@ def cmd_gate(args: argparse.Namespace) -> int:
         _write_report(args.report, render_markdown(project, result))
     if args.sarif:
         write_sarif(args.sarif, result, project)
+    if args.html:
+        write_html(args.html, project, result)
     return 0 if result.passed else 1
 
 
@@ -271,6 +274,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_gate.add_argument("--json", action="store_true")
     p_gate.add_argument("--report", help="write a Markdown report")
     p_gate.add_argument("--sarif", help="write SARIF 2.1.0 for GitHub code scanning")
+    p_gate.add_argument("--html", help="write a self-contained HTML report")
     p_gate.set_defaults(func=cmd_gate)
 
     p_manifest = sub.add_parser(

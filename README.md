@@ -162,7 +162,7 @@ DEEPSEEK_API_KEY=... python tools/deepseek_review.py   --suite cases --model dee
     artifacts: exports/    # 可选：Gerber ZIP/目录；同目录可放 BOM/CPL CSV
 ```
 
-Action 会把基线版本 checkout 到临时 worktree，运行 `boardsentinel gate --base ...`，把报告写入 step summary，并生成 `boardsentinel.sarif` 上传到 GitHub code scanning（需要 `security-events: write`；上传失败默认不淹没 gate 结果）。策略在工程根目录的 `boardsentinel.toml` 中配置（示例见 [`boardsentinel.example.toml`](boardsentinel.example.toml)）。
+Action 会把基线版本 checkout 到临时 worktree，运行 `boardsentinel gate --base ...`，把 Markdown/HTML 报告写入 step summary/artifact，并生成 `boardsentinel.sarif` 上传到 GitHub code scanning（需要 `security-events: write`；上传失败默认不淹没 gate 结果）。策略在工程根目录的 `boardsentinel.toml` 中配置（示例见 [`boardsentinel.example.toml`](boardsentinel.example.toml)）。
 
 ---
 
@@ -204,7 +204,7 @@ Action 会把基线版本 checkout 到临时 worktree，运行 `boardsentinel ga
 - PCB：器件实例、`PAD_NET`、网络表、板框（layer 11）、叠层物理记录；
 - 原理图 ↔ PCB ↔ BOM 级一致性；
 - 两版语义 diff（拆分/合并/重命名/端点变化/换型/板框/叠层）；
-- 交付包结构核验（Gerber/drill/BOM/CPL）与 SHA-256 证据、策略闸门、JSON/Markdown 报告、GitHub Action、SARIF。
+- 交付包结构核验（Gerber/drill/BOM/CPL）与 SHA-256 证据、策略闸门、JSON/Markdown/HTML 报告、GitHub Action、SARIF；CI 覆盖 Linux 与 Windows。
 
 **明确不做 / 已知限制**
 
