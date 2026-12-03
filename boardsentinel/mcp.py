@@ -83,6 +83,9 @@ TOOLS: list[dict[str, Any]] = [
                 "project": {"type": "string", "description": "Path to the .eprj3 directory"},
                 "base": {"type": "string", "description": "Optional baseline revision"},
                 "config": {"type": "string", "description": "Optional boardsentinel.toml path"},
+                "artifacts": {"type": "string", "description": "Optional Gerber ZIP/directory for CAM checks"},
+                "bom": {"type": "string", "description": "Optional exported BOM CSV"},
+                "cpl": {"type": "string", "description": "Optional exported CPL CSV"},
             },
             "required": ["project"],
         },
@@ -124,7 +127,16 @@ def _call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         project = load_project(arguments["project"])
         base = load_project(arguments["base"]) if arguments.get("base") else None
         config = GateConfig.load(project.root, arguments.get("config"))
-        return _content(run_gate(project, base=base, config=config).to_dict())
+        return _content(
+            run_gate(
+                project,
+                base=base,
+                config=config,
+                artifacts=arguments.get("artifacts"),
+                bom=arguments.get("bom"),
+                cpl=arguments.get("cpl"),
+            ).to_dict()
+        )
     raise ValueError(f"unknown tool: {name}")
 
 

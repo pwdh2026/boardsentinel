@@ -100,7 +100,30 @@ BoardSentinel 的处理：
 
 这些限制被写进报告末尾，而不是伪装成“通过”。
 
-## 5. 复现命令
+## 5. 交付包结构核验（2026-12-03）
+
+用客户端导出的真实 blink 制造文件（`tests/fixtures/blink-exports/`：Gerber ZIP 13 文件、UTF‑16 BOM/CPL）：
+
+```bash
+python -m boardsentinel cam cases/case1-clean/project   --artifacts tests/fixtures/blink-exports
+```
+
+结果：
+
+| 项目 | 结果 |
+|---|---|
+| 铜层 | 2/2（TOP/BOTTOM） |
+| 板框 bbox | 11.176 × 7.620 mm，与工程一致 |
+| 钻孔 | 2 个 .DRL 文件；最小孔径 0.305 mm，与最小 via 孔一致 |
+| BOM/CPL | J1/R1/D1 位号一致 |
+| solid | 0 |
+| info | 2（钻孔数 4 vs via 数 2；最小孔径匹配） |
+
+负例（自动化测试覆盖）：删除 drill → `CAM_DRILL_MISSING`；删除 outline → `CAM_OUTLINE_MISSING`；板框改为 10×5 mm → `CAM_OUTLINE_MISMATCH`；BOM 删除 D1 → `CAM_BOM_MISSING`。
+
+限制：只做结构核验，不做铜层连通性/边缘间距/环宽/阻焊坝几何检查。
+
+## 6. 复现命令
 
 ```bash
 git clone --depth 1 https://github.com/UnCrash-ORG/esp32_s3_central_control.git

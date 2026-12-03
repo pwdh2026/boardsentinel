@@ -143,6 +143,33 @@ def build_pcb(
                 if isinstance(rec.body, dict):
                     pcb.stackup.append(rec.body)
 
+            for rec in doc.by_type("LAYER"):
+                body = rec.body
+                if not isinstance(body, dict) or not body.get("use"):
+                    continue
+                layer_type = str(body.get("layerType") or "")
+                name = str(body.get("layerName") or "")
+                layer_id = None
+                if rec.id and rec.id.startswith("["):
+                    try:
+                        arr = json.loads(rec.id)
+                    except json.JSONDecodeError:
+                        arr = None
+                    if isinstance(arr, list) and len(arr) == 2 and arr[0] == "LAYER":
+                        layer_id = int(arr[1])
+                if layer_id is None:
+                    continue
+                if layer_type in ("TOP", "BOTTOM", "INNER"):
+                    pcb.copper_layer_ids.add(layer_id)
+                elif layer_type == "SIGNAL" and any(
+                    token in name.lower() for token in ("inner", "mid", "in1", "in2", "in3", "in4")
+                ):
+                    pcb.copper_layer_ids.add(layer_id)
+
+            for rec in doc.by_type("VIA"):
+                if isinstance(rec.body, dict):
+                    pcb.vias.append(rec.body)
+
     if not pcb.outline:
         warnings.append("PCB has no board outline POLY on layer 11")
     return pcb

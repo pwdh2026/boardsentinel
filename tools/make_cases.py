@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -158,7 +159,7 @@ def main() -> None:
         raise SystemExit(f"clean fixture missing: {CLEAN}")
     cases = CASES
     cases.mkdir(parents=True, exist_ok=True)
-    for name in ("case1-clean", "case2-net-split", "case3-padnet-drift"):
+    for name in ("case1-clean", "case2-net-split", "case3-padnet-drift", "case4-cam-missing-drill"):
         target = cases / name
         if target.exists():
             shutil.rmtree(target)
@@ -182,6 +183,18 @@ def main() -> None:
     shutil.copytree(CLEAN, cases / "case3-padnet-drift" / "base")
     shutil.copytree(drift_head, cases / "case3-padnet-drift" / "head")
 
+    # case 4: same clean project, but the fab exports are missing drill files
+    case4_exports = cases / "case4-cam-missing-drill" / "exports"
+    shutil.copytree(ROOT / "tests" / "fixtures" / "blink-exports", case4_exports)
+    gerber_zip = case4_exports / "blink_GERBER.zip"
+    staged_zip = case4_exports / "blink_GERBER.tmp"
+    with zipfile.ZipFile(gerber_zip) as source, zipfile.ZipFile(staged_zip, "w") as dest:
+        for name in source.namelist():
+            if name.upper().endswith(".DRL"):
+                continue
+            dest.writestr(name, source.read(name))
+    staged_zip.replace(gerber_zip)
+
     manifest = {
         "case1-clean": {
             "project": "case1-clean/project",
@@ -202,6 +215,13 @@ def main() -> None:
             "command": "gate diff",
             "expected_exit": 1,
             "expected": "PIN_NET_MISMATCH",
+        },
+        "case4-cam-missing-drill": {
+            "project": "case1-clean/project",
+            "artifacts": "case4-cam-missing-drill/exports",
+            "command": "gate --artifacts",
+            "expected_exit": 1,
+            "expected": "CAM_DRILL_MISSING",
         },
     }
     (cases / "manifest.json").write_text(

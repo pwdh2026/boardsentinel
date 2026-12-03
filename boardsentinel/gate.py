@@ -14,6 +14,7 @@ from typing import Any
 
 from .audit import ADVICE, INFO, SOLID, Finding, run_audit, summarize
 from .diff import DiffResult, HIGH, LOW, MEDIUM, run_diff
+from .cam import run_cam
 from .model import Project
 
 DEFAULT_FAIL_ON = {
@@ -23,6 +24,18 @@ DEFAULT_FAIL_ON = {
     "PIN_SHORT",
     "NET_SPLIT",
     "NET_MERGE",
+    "CAM_NO_ARTIFACTS",
+    "CAM_COPPER_LAYER_MISSING",
+    "CAM_OUTLINE_MISSING",
+    "CAM_DRILL_MISSING",
+    "CAM_OUTLINE_MISMATCH",
+    "CAM_BOM_MISSING",
+    "CAM_BOM_EXTRA",
+    "CAM_BOM_EMPTY",
+    "CAM_BOM_NO_DESIGNATOR",
+    "CAM_CPL_EMPTY",
+    "CAM_CPL_NO_DESIGNATOR",
+    "CAM_CPL_EXTRA",
 }
 DEFAULT_WARN_ON = {
     "PIN_MISSING_ON_PCB",
@@ -51,6 +64,14 @@ DEFAULT_WARN_ON = {
     "BOARD_OUTLINE_CHANGED",
     "STACKUP_CHANGED",
     "LAYER_COUNT_CHANGED",
+    "CAM_COPPER_LAYER_EXTRA",
+    "CAM_BOM_FOOTPRINT_MISMATCH",
+    "CAM_BOM_VALUE_MISMATCH",
+    "CAM_CPL_MISSING",
+    "CAM_CPL_SIDE_MISMATCH",
+    "CAM_DRILL_MIN",
+    "CAM_DRILL_MIN_MISMATCH",
+    "CAM_DRILL_COUNT",
 }
 
 
@@ -162,9 +183,15 @@ def run_gate(
     project: Project,
     base: Project | None = None,
     config: GateConfig | None = None,
+    artifacts: str | None = None,
+    bom: str | None = None,
+    cpl: str | None = None,
 ) -> GateResult:
     config = config or GateConfig.load(project.root)
     findings = run_audit(project)
+    if artifacts:
+        cam_findings, _cam_result = run_cam(project, artifacts, bom, cpl)
+        findings.extend(cam_findings)
     diff = None
     if base is not None:
         diff = run_diff(base, project)

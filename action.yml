@@ -27,6 +27,18 @@ inputs:
     description: Where to write the SARIF 2.1.0 file for code scanning.
     required: false
     default: boardsentinel.sarif
+  artifacts:
+    description: Optional Gerber ZIP/directory for structural CAM checks.
+    required: false
+    default: ""
+  bom:
+    description: Optional exported BOM CSV.
+    required: false
+    default: ""
+  cpl:
+    description: Optional exported CPL CSV.
+    required: false
+    default: ""
   python-version:
     description: Python version used to run BoardSentinel.
     required: false
@@ -58,6 +70,9 @@ runs:
         CONFIG: ${{ inputs.config }}
         REPORT: ${{ inputs.report }}
         SARIF: ${{ inputs.sarif }}
+        ARTIFACTS: ${{ inputs.artifacts }}
+        BOM: ${{ inputs.bom }}
+        CPL: ${{ inputs.cpl }}
       run: |
         set -uo pipefail
         base_args=()
@@ -73,9 +88,20 @@ runs:
         if [ -n "${CONFIG}" ]; then
           config_args=(--config "${CONFIG}")
         fi
+        artifact_args=()
+        if [ -n "${ARTIFACTS}" ]; then
+          artifact_args+=(--artifacts "${ARTIFACTS}")
+        fi
+        if [ -n "${BOM}" ]; then
+          artifact_args+=(--bom "${BOM}")
+        fi
+        if [ -n "${CPL}" ]; then
+          artifact_args+=(--cpl "${CPL}")
+        fi
         set +e
         boardsentinel gate "${PROJECT}" "${base_args[@]}" "${config_args[@]}" \
-          --report "${REPORT}" | tee boardsentinel-console.txt
+          "${artifact_args[@]}" --report "${REPORT}" --sarif "${SARIF}" \
+          | tee boardsentinel-console.txt
         code=${PIPESTATUS[0]}
         set -e
         if [ -f "${REPORT}" ]; then

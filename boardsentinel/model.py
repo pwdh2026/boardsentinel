@@ -98,6 +98,8 @@ class Pcb:
     nets: set[str] = field(default_factory=set)
     outline: list[list[float]] = field(default_factory=list)
     stackup: list[dict] = field(default_factory=list)
+    vias: list[dict] = field(default_factory=list)
+    copper_layer_ids: set[int] = field(default_factory=set)
     warnings: list[str] = field(default_factory=list)
 
 

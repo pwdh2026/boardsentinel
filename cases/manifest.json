@@ -18,5 +18,12 @@
     "command": "gate diff",
     "expected_exit": 1,
     "expected": "PIN_NET_MISMATCH"
+  },
+  "case4-cam-missing-drill": {
+    "project": "case1-clean/project",
+    "artifacts": "case4-cam-missing-drill/exports",
+    "command": "gate --artifacts",
+    "expected_exit": 1,
+    "expected": "CAM_DRILL_MISSING"
   }
 }

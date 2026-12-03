@@ -32,7 +32,8 @@ BoardSentinel 的差异位是 **revision-to-revision**：
 2. **三方交叉核验**：原理图引脚网络 ↔ PCB 焊盘网络 ↔ BOM 级属性；
 3. **信任分级闸门**：solid（可否决）/ info / advice 分离，策略文件决定哪些问题能拦住发布；
 4. **证据绑定**：报告带上工程文件 SHA-256；`manifest` 可把 Gerber/BOM/CPL 与工程版本绑定，`verify-manifest` 在发板前复核“交付包是不是这一版”；
-5. **CI 原生**：CLI + GitHub Action + SARIF 2.1.0，PR 上直接给出阻断项与 code scanning 告警。
+5. **交付包结构核验**：检查 Gerber 层齐全、板框 bbox、钻孔文件/最小孔径、BOM/CPL 位号与封装/值；缺 drill、板框不符、BOM 缺位号会拦截；
+6. **CI 原生**：CLI + GitHub Action + SARIF 2.1.0，PR 上直接给出阻断项与 code scanning 告警。
 
 它不替代 EDA 的 ERC/DRC，也不重复官方 `easyeda-eprj3-skill` 的生成与单板检查；它补的是**版本之间的回归审查**。
 
@@ -65,7 +66,7 @@ boardsentinel manifest cases/case1-clean/project \
 boardsentinel verify-manifest manifest.json
 ```
 
-### 三个可运行案例
+### 四个可运行案例
 
 ```bash
 python cases/run_cases.py
@@ -76,6 +77,7 @@ python cases/run_cases.py
 | `case1-clean` | 官方 skill 生成的干净 blink 工程 | PASS，solid=0 |
 | `case2-net-split` | 原理图把 `LED_A` 拆分为 `LED_A`/`LED_B`，PCB 未同步 | BLOCK：`NET_SPLIT` + `PIN_NET_MISMATCH` |
 | `case3-padnet-drift` | PCB 上 `R1.2` 焊盘网络从 `LED_A` 漂移到 `CTRL` | BLOCK：`PIN_NET_MISMATCH` |
+| `case4-cam-missing-drill` | 同一干净工程，交付 Gerber 包缺钻孔文件 | BLOCK：`CAM_DRILL_MISSING` |
 
 案例基座由官方 MIT 许可的 [`easyeda/easyeda-eprj3-skill`](https://github.com/easyeda/easyeda-eprj3-skill) 从 `blink.json` 生成；变体在快照内改写记录，与 EDA 自身的保存方式一致。
 
@@ -153,6 +155,7 @@ DEEPSEEK_API_KEY=... python tools/deepseek_review.py   --suite cases --model dee
     project: hardware/main-board
     base-ref: origin/${{ github.base_ref }}
     report: boardsentinel-report.md
+    artifacts: exports/    # 可选：Gerber ZIP/目录；同目录可放 BOM/CPL CSV
 ```
 
 Action 会把基线版本 checkout 到临时 worktree，运行 `boardsentinel gate --base ...`，把报告写入 step summary，并生成 `boardsentinel.sarif` 上传到 GitHub code scanning（需要 `security-events: write`；上传失败默认不淹没 gate 结果）。策略在工程根目录的 `boardsentinel.toml` 中配置（示例见 [`boardsentinel.example.toml`](boardsentinel.example.toml)）。
@@ -195,7 +198,7 @@ Action 会把基线版本 checkout 到临时 worktree，运行 `boardsentinel ga
 - PCB：器件实例、`PAD_NET`、网络表、板框（layer 11）、叠层物理记录；
 - 原理图 ↔ PCB ↔ BOM 级一致性；
 - 两版语义 diff（拆分/合并/重命名/端点变化/换型/板框/叠层）；
-- 策略闸门、JSON/Markdown 报告、工程/交付包 SHA-256 证据、GitHub Action。
+- 交付包结构核验（Gerber/drill/BOM/CPL）与 SHA-256 证据、策略闸门、JSON/Markdown 报告、GitHub Action、SARIF。
 
 **明确不做 / 已知限制**
 

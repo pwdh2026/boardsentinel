@@ -45,7 +45,7 @@ Windows 建议把 `python` 换成完整的解释器路径，或在已激活的�
 |---|---|---|
 | `boardsentinel_check` | 单快照三方核验（原理图 / PCB / BOM 级） | `project` |
 | `boardsentinel_diff` | 两版语义 diff（拆分/合并/重命名/换型/焊盘漂移） | `base`, `head` |
-| `boardsentinel_gate` | 发布闸门（审计 + 可选 diff + 策略） | `project`, `base?`, `config?` |
+| `boardsentinel_gate` | 发布闸门（审计 + 可选 diff + CAM + 策略） | `project`, `base?`, `config?`, `artifacts?`, `bom?`, `cpl?` |
 
 返回内容为 JSON 文本（`content[0].text`），包含 `summary`、`findings`、`diff`、`passed` 等字段。
 

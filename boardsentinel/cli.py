@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import __version__
 from .audit import SOLID, run_audit, summarize
+from .cam import run_cam
 from .diff import run_diff
 from .gate import GateConfig, run_gate
 from .manifest import build_manifest, verify_manifest
@@ -127,7 +128,14 @@ def cmd_gate(args: argparse.Namespace) -> int:
     project = _load(args.project)
     base = _load(args.base) if args.base else None
     config = GateConfig.load(project.root, args.config)
-    result = run_gate(project, base=base, config=config)
+    result = run_gate(
+        project,
+        base=base,
+        config=config,
+        artifacts=args.artifacts,
+        bom=args.bom,
+        cpl=args.cpl,
+    )
     payload = result.to_dict()
     payload["project_detail"] = _project_summary(project)
     if args.json:
@@ -166,6 +174,33 @@ def cmd_verify_manifest(args: argparse.Namespace) -> int:
         return 1
     print("manifest verification OK: all project files and artifacts match")
     return 0
+
+
+def cmd_cam(args: argparse.Namespace) -> int:
+    project = _load(args.project)
+    findings, cam_result = run_cam(project, args.artifacts, args.bom, args.cpl)
+    summary = summarize(findings)
+    if args.json:
+        _print_json(
+            {
+                "project": _project_summary(project),
+                "summary": summary,
+                "findings": [f.to_dict() for f in findings],
+                "cam": {
+                    "files": cam_result.files,
+                    "gerbers": [g.name for g in cam_result.gerbers],
+                    "drills": [d.name for d in cam_result.drills],
+                    "bom_designators": sorted(cam_result.bom_designators),
+                    "cpl_designators": sorted(cam_result.cpl_designators),
+                },
+            }
+        )
+    else:
+        print(f"BoardSentinel cam: {project.name}")
+        print(f"  solid={summary[SOLID]} info={summary.get('info', 0)} advice={summary.get('advice', 0)}")
+        for finding in findings:
+            print(f"  [{finding.severity.upper()}] {finding.code}: {finding.message}")
+    return 1 if summary[SOLID] else 0
 
 
 def cmd_mcp(_args: argparse.Namespace) -> int:
@@ -211,6 +246,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_gate.add_argument("project", help="project directory or .eprj3 file")
     p_gate.add_argument("--base", help="baseline revision for a diff gate")
     p_gate.add_argument("--config", help="policy TOML (default: <project>/boardsentinel.toml)")
+    p_gate.add_argument("--artifacts", help="Gerber ZIP/directory for CAM checks")
+    p_gate.add_argument("--bom", help="Exported BOM CSV")
+    p_gate.add_argument("--cpl", help="Exported CPL CSV")
     p_gate.add_argument("--json", action="store_true")
     p_gate.add_argument("--report", help="write a Markdown report")
     p_gate.add_argument("--sarif", help="write SARIF 2.1.0 for GitHub code scanning")
@@ -234,6 +272,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_verify.add_argument("manifest", help="manifest JSON produced by `manifest`")
     p_verify.set_defaults(func=cmd_verify_manifest)
+
+    p_cam = sub.add_parser("cam", help="structural Gerber/drill/BOM/CPL checks")
+    p_cam.add_argument("project", help="project directory or .eprj3 file")
+    p_cam.add_argument("--artifacts", required=True, help="Gerber ZIP/directory")
+    p_cam.add_argument("--bom", help="BOM CSV (auto-detected in a directory)")
+    p_cam.add_argument("--cpl", help="CPL CSV (auto-detected in a directory)")
+    p_cam.add_argument("--json", action="store_true")
+    p_cam.set_defaults(func=cmd_cam)
 
     p_mcp = sub.add_parser("mcp", help="run the read-only MCP stdio server")
     p_mcp.set_defaults(func=cmd_mcp)

@@ -70,10 +70,27 @@ def main() -> int:
         failures += 1
         print(out)
 
+    code, out = run(
+        [
+            "gate",
+            str(CASES / "case1-clean" / "project"),
+            "--artifacts",
+            str(CASES / "case4-cam-missing-drill" / "exports"),
+        ]
+    )
+    ok = code == 1 and "CAM_DRILL_MISSING" in out
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] case4-cam-missing-drill: "
+        f"expected block with CAM_DRILL_MISSING, got exit {code}"
+    )
+    if not ok:
+        failures += 1
+        print(out)
+
     if failures:
         print(f"\n{failures} case(s) failed")
         return 1
-    print("\nAll 3 cases passed")
+    print("\nAll 4 cases passed")
     return 0
 
 
