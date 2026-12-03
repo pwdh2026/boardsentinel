@@ -1,10 +1,10 @@
 {
   "schema": "deepseek-verification-v1",
-  "generated_at": "2026-12-03T15:19:19.486627+00:00",
+  "generated_at": "2026-12-03T15:25:38.793729+00:00",
   "provider": "DeepSeek",
   "base_url_host": "api.deepseek.com",
-  "requested_model": "deepseek-v4-pro",
-  "returned_model": "deepseek-v4-pro",
+  "requested_model": "deepseek-flash",
+  "returned_model": "deepseek-flash",
   "boardsentinel_version": "0.1.0",
   "cases": [
     {
@@ -38,26 +38,26 @@
           "无法恢复的引脚网络以 info 报告，不代表通过。"
         ]
       },
-      "response": "## 结论\n\n本次审查结果为 **passed=true**，不存在阻断项，可视为通过确定性一致性核验。\n\n## 阻断项解释\n\n- `blocking` 为空数组，没有阻断项。\n- `summary.solid`、`summary.info`、`summary.advice` 均为 0，本次未报告任何 finding。\n- 因此无需解释具体阻断原因。\n\n## 改版风险\n\n- `base` 为 `null`，`diff` 为 `null`，本次没有基线对比或差异信息。\n- 无法评估相对上一版本的改版风险。当前仅能确认本次确定性审查未发现阻断项，不代表设计绝对无风险。\n\n## 建议的人工复核\n\n- 本案例无已报告的信息项或建议项，但仍建议人工复核工具限制范围内的内容。\n- 重点复核：完整 ERC/DRC、铜层连通性、总线/短接符号/层次端口展开情况，以及是否存在未恢复的引脚网络。\n\n## 工具无法验证的部分\n\n审查工具明确列出以下限制：\n\n- 不替代完整 ERC/DRC；只做原理图—PCB—BOM 的确定性一致性核验。\n- 不反推 Gerber/钻孔文件的铜层连通性。\n- 总线、短接符号、层次端口尚未完全展开。\n- 无法恢复的引脚网络以 info 报告，不代表通过。",
+      "response": "# BoardSentinel 审查解释（case1-clean / blink）\n\n## 结论\n在最基本的确定性一致性核验范围内，本次结果的 `passed = true`，`blocking` 为空，`solid`、`info`、`advice` 计数均为 0。即：本次运行没有产生任何 finding，包括阻断项、提示项和建议项。该结论的适用范围仅限本次审查规则集与输入文件，不构成对设计电气正确性的整体判定。\n\n## 阻断项解释\n无阻断项。`blocking` 数组为空，`info`、`advice` 均为空对象，因此没有需要逐条说明的条目。\n\n## 改版风险\n本次结果未指出任何差异，`diff` 为 `null`（无基线对比）。因此本报告不提供改版前后差异信息，也无法据此判断改版引入的风险。改版风险需要人工复核。\n\n## 建议的人工复核\n- 确认本次审查的输入（原理图、PCB、BOM）是否为预期版本。\n- 在原理图工具内独立运行完整 ERC，在 PCB 工具内独立运行 DRC。\n- 人工检查总线、短接符号、层次端口等未完全展开的部分。\n\n## 工具无法验证的部分\n依据 `limitations`：本工具不替代完整 ERC/DRC；不反推 Gerber/钻孔文件的铜层连通性；总线、短接符号、层次端口未完全展开；无法恢复的引脚网络以 info 报告，且该情形不代表通过。上述内容均需人工复核。",
       "guardrail": {
         "blocking_codes_mentioned": true,
         "missing_blocking_codes": [],
         "suspicious_pass_claims": []
       },
       "usage": {
-        "prompt_tokens": 426,
-        "completion_tokens": 635,
-        "total_tokens": 1061,
+        "prompt_tokens": 373,
+        "completion_tokens": 488,
+        "total_tokens": 861,
         "prompt_tokens_details": {
-          "cached_tokens": 384
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 342
+          "reasoning_tokens": 154
         },
-        "prompt_cache_hit_tokens": 384,
-        "prompt_cache_miss_tokens": 42
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 373
       },
-      "api_id": "502a4210-56d7-4323-b154-80363127e65d"
+      "api_id": "81a6dc97-2ac2-42f4-9e7b-1df3f1e9464d"
     },
     {
       "case": "case2-net-split",
@@ -166,26 +166,26 @@
           "无法恢复的引脚网络以 info 报告，不代表通过。"
         ]
       },
-      "response": "## 结论\n\n本次审查 **不通过**：`passed=false`，存在 **2 个 solid 阻断项**。  \n另有 2 条 advice，不是阻断项，不计入不通过原因。\n\n## 阻断项解释\n\n1. **PIN_NET_MISMATCH（solid）**  \n   `D1.1`：原理图网络为 `LED_B`，PCB 焊盘网络为 `LED_A`，两者不一致。\n\n2. **NET_SPLIT（solid）**  \n   网络 `LED_A` 发生 `NET_SPLIT`，风险等级为 `high`。  \n   - 基线端点：`D1.1`、`R1.2`  \n   - 当前端点：`head_endpoints` 为空  \n   - 相关网络：`LED_A`、`LED_B`  \n   - 说明：该网络的引脚已分散到多个网络。\n\n## 改版风险\n\n`NET_SPLIT` 风险为 `high`，表示网络 `LED_A` 的引脚已分散到多个网络，连接关系发生变化。由于 `head_endpoints` 为空，工具结果未列出新的目标端点，具体影响需要人工复核。\n\n## 建议的人工复核\n\n- 核对 `D1` 引脚 1 与 `R1` 引脚 2 在原理图和 PCB 中应连接的网络。\n- 确认 `LED_A`、`LED_B` 的网络命名及连接意图是否一致。\n- 检查 advice 中提到的 2 个单引脚网络：`LED_A`、`LED_B`。\n\n## 工具无法验证的部分\n\n- 不替代完整 ERC/DRC，仅做原理图—PCB—BOM 的确定性一致性核验。\n- 不反推 Gerber/钻孔文件的铜层连通性。\n- 总线、短接符号、层次端口尚未完全展开。\n- 无法恢复的引脚网络以 info 报告，不代表通过。",
+      "response": "## 结论\n\n审查结果为 **passed=false**，存在 **2 个阻断项（solid）**，当前版本不能判定为通过，需要先处理阻断项后再复核。advice 中的 `SINGLE_PIN_NET` 属于建议性提示，不是阻断项。\n\n## 阻断项解释\n\n1. **PIN_NET_MISMATCH**：器件 D1 的引脚 1 在原理图网络中为 `LED_B`，在 PCB 焊盘网络中为 `LED_A`，二者不一致。\n2. **NET_SPLIT**：网络 `LED_A` 发生拆分。基线端点包含 `D1.1` 与 `R1.2`；结果中 `head_endpoints` 为空，相关网络为 `LED_A`、`LED_B`。该变更风险标记为 high。\n\n这两项相互关联：D1.1 的网络名不一致，同时 `LED_A` 的端点被分散到多个网络。\n\n## 改版风险\n\n- `LED_A` 原连接的 `D1.1` 与 `R1.2` 不再处于同一网络端点集合，存在连接关系被拆断的风险。\n- `LED_A`、`LED_B` 各仅有单引脚，属于建议核查项，可能与上述拆分相关，但工具未将其列为阻断。\n\n## 建议的人工复核\n\n- 核对 D1 引脚 1 在原理图与 PCB 中的实际网络归属，确认应为 `LED_A` 还是 `LED_B`。\n- 核对 R1 引脚 2 与 D1 引脚 1 的预期连接关系，确认网络拆分是否为有意改版。\n- 确认 `LED_A`、`LED_B` 单引脚网络是否符合设计意图。\n\n## 工具无法验证的部分\n\n本结果不替代完整 ERC/DRC；不反推 Gerber/钻孔文件的铜层连通性；总线、短接符号、层次端口尚未完全展开；无法恢复的引脚网络以 info 报告，不代表通过。上述部分需要人工复核。",
       "guardrail": {
         "blocking_codes_mentioned": true,
         "missing_blocking_codes": [],
         "suspicious_pass_claims": []
       },
       "usage": {
-        "prompt_tokens": 867,
-        "completion_tokens": 1567,
-        "total_tokens": 2434,
+        "prompt_tokens": 814,
+        "completion_tokens": 668,
+        "total_tokens": 1482,
         "prompt_tokens_details": {
-          "cached_tokens": 768
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 1147
+          "reasoning_tokens": 230
         },
-        "prompt_cache_hit_tokens": 768,
-        "prompt_cache_miss_tokens": 99
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 814
       },
-      "api_id": "341a084f-41e9-4d07-b3dc-654daa651b9a"
+      "api_id": "c06a67c6-5d84-40ac-84b3-6e4299e7bc73"
     },
     {
       "case": "case3-padnet-drift",
@@ -252,26 +252,26 @@
           "无法恢复的引脚网络以 info 报告，不代表通过。"
         ]
       },
-      "response": "## 结论\n\n本次审查 `passed=false`，存在 1 个阻断项：`PIN_NET_MISMATCH`。该结果不通过，不能放行。\n\n## 阻断项解释\n\n- **代码**：`PIN_NET_MISMATCH`\n- **严重级别**：`solid`\n- **对象**：`R1.2`\n- **不一致内容**：原理图网络 `LED_A` 与 PCB 焊盘网络 `CTRL` 不一致。\n\n`diff.pads` 中同样记录 `R1.2` 的网络由 `LED_A` 变更为 `CTRL`，这与阻断项内容一致。该问题属于原理图与 PCB 焊盘网络不匹配，是确定性一致性缺陷。\n\n## 改版风险\n\n该阻断项会导致 `R1.2` 在原理图与 PCB 中的网络连接意图不一致。若不修正，可能影响相关网络的电气连接正确性。具体影响范围需要结合电路进行人工确认，不建议直接放行。\n\n## 建议人工复核\n\n1. 确认 `R1.2` 应连接 `LED_A` 还是 `CTRL`。\n2. 核对 `LED_A` 与 `CTRL` 两网络在 PCB 中的实际连接和元件端接情况。\n3. 修正原理图或 PCB，使 `R1.2` 网络一致后重新审查。\n\n> 说明：`info` 中的 `PAD_NET_CHANGED` 仅表示焊盘网络发生变化，属于提示信息，不是阻断项。但本次审查的阻断项仍然是 `PIN_NET_MISMATCH`。\n\n## 工具无法验证的部分\n\n- 不替代完整 ERC/DRC，只做原理图—PCB—BOM 的确定性一致性核验。\n- 不反推 Gerber/钻孔文件的铜层连通性。\n- 总线、短接符号、层次端口尚未完全展开。\n- 无法恢复的引脚网络以 info 报告，不代表通过。",
+      "response": "## 结论\n\n本次审查**未通过（passed=false）**，存在 1 个 solid 级阻断项 `PIN_NET_MISMATCH`；另有 1 条 info 级记录 `PAD_NET_CHANGED`。上述阻断项没有对应的 advice 级项可以替代，所以当前状态不能放行。\n\n## 阻断项解释\n\n- **PIN_NET_MISMATCH（solid，阻断）**：R1 的 2 号引脚在原理图中连接的网络是 `LED_A`，在 PCB 焊盘上连接的网络是 `CTRL`，两者的网络名称不一致。该 finding 只陈述这一确定性差异，不推断其中哪一侧正确，也不判断是否已经电气连通。\n\n## 改版风险\n\n- 差异记录显示，diff 中仅有一处焊盘变化：R1.2 的焊盘网络由基线 `LED_A` 变为当前 `CTRL`，元件与网络层面均无其它差异。\n- 同一位置的 info `PAD_NET_CHANGED` 与上述阻断项指向同一事实，属于同一处漂移的不同记录方式，不能视为重复项已被豁免。\n- 在完成复核和修正之前，该网络对应原理图与 PCB 的一致性状态尚未确认；该引脚在铜层上的实际连通性需要人工复核，不能从本次结果推断。\n\n## 建议的人工复核\n\n1. 确认 R1.2 应当连接 `LED_A` 还是 `CTRL`，并核对它与功能意图是否一致。\n2. 检查原理图侧的网络命名和 PCB 焊盘网络分配，是应当修改其中一侧，还是需要同步修改。\n3. 如果 `CTRL` 是有意改名，需要确认原理图是否同步更新，以避免再次出现不一致。\n4. 复核完成后重新运行一致性核验，确认 `PIN_NET_MISMATCH` 已消除。\n\n## 工具无法验证的部分\n\n依据 limitations：本结果不替代完整 ERC/DRC，仅做原理图—PCB—BOM 的确定性一致性核验；不反推 Gerber/钻孔文件的铜层连通性；总线、短接符号、层次端口尚未完全展开；无法恢复的引脚网络仅以 info 报告，不代表通过。因此，实际铜层连通与电气性能需要人工复核。",
       "guardrail": {
         "blocking_codes_mentioned": true,
         "missing_blocking_codes": [],
         "suspicious_pass_claims": []
       },
       "usage": {
-        "prompt_tokens": 654,
-        "completion_tokens": 1163,
-        "total_tokens": 1817,
+        "prompt_tokens": 601,
+        "completion_tokens": 642,
+        "total_tokens": 1243,
         "prompt_tokens_details": {
-          "cached_tokens": 640
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 735
+          "reasoning_tokens": 146
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 14
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 601
       },
-      "api_id": "344bc83d-f0bc-4ec3-a847-700d07eaa975"
+      "api_id": "487ebaf9-899d-4bec-97bf-f34087fe02f7"
     }
   ]
 }

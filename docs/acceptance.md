@@ -29,7 +29,7 @@
 | G8 | GitHub Action / CI | composite action + PR 示例 + 本仓 CI | ✅ | `action.yml`、`.github/workflows/ci.yml`、`examples/pr-gate.yml` |
 | G9 | 三个可运行案例 | 干净放行 / 网络拆分拦截 / 焊盘漂移拦截 | ✅ | `python cases/run_cases.py` |
 | G10 | 演示视频 | 3 分钟，展示 PR 审查与拦截 | 🚧 | `docs/demo.md` |
-| G11 | MCP / 多模型兼容 | 只读 MCP Server（3 工具）+ Agent Skill；DeepSeek 三案例实测通过 | ✅ DeepSeek 1 家；多厂商可选 | `boardsentinel/mcp.py`；`docs/model-runs/deepseek-2026-12-03.md` |
+| G11 | MCP / 多模型兼容 | 只读 MCP Server（3 工具）+ Agent Skill；DeepSeek `deepseek-flash` 三案例实测通过 | ✅ DeepSeek 1 家；多厂商可选 | `boardsentinel/mcp.py`；`docs/model-runs/deepseek-flash-2026-12-03.md` |
 
 ## C. 验收命令（可直接复现）
 

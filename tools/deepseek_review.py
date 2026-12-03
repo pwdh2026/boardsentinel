@@ -136,7 +136,7 @@ def write_record(out_path: Path, record: dict) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--suite", choices=["cases"], default="cases")
-    parser.add_argument("--model", default=os.environ.get("DEEPSEEK_MODEL", "deepseek-v4-pro"))
+    parser.add_argument("--model", default=os.environ.get("DEEPSEEK_MODEL", "deepseek-flash"))
     parser.add_argument(
         "--base-url",
         default=os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
