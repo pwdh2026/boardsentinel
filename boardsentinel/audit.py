@@ -273,6 +273,16 @@ def run_audit(
                         )
                     )
 
+    for semantic in sorted(sch.unsupported):
+        findings.append(
+            Finding(
+                "UNSUPPORTED_SEMANTIC",
+                INFO,
+                f"{semantic} semantics are not fully expanded; affected connections may be under-reported",
+                {"semantic": semantic},
+            )
+        )
+
     # --- net-level hygiene --------------------------------------------------
     for name, net in sorted(sch.nets.items()):
         if len(net.endpoints) == 1:

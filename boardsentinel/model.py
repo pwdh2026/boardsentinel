@@ -75,6 +75,7 @@ class Schematic:
     components: dict[str, Component] = field(default_factory=dict)
     nets: dict[str, Net] = field(default_factory=dict)
     net_flags: list[dict[str, str]] = field(default_factory=list)
+    unsupported: set[str] = field(default_factory=set)
     warnings: list[str] = field(default_factory=list)
 
 

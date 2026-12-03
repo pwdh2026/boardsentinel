@@ -36,3 +36,16 @@ def test_cam_unknown_files_do_not_crash(tmp_path):
     findings, result = run_cam(project, tmp_path)
     assert result.files == ["data.json", "notes.txt"]
     assert any(f.code == "CAM_OUTLINE_MISSING" for f in findings)
+
+def test_zip_path_traversal_is_ignored(tmp_path):
+    import zipfile
+
+    project = load_project(FIXTURES / "blink-clean")
+    archive = tmp_path / "evil.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("../evil.txt", "x")
+        zf.writestr("good.txt", "x")
+    findings, result = run_cam(project, archive)
+    assert "good.txt" in result.files
+    assert all(".." not in name for name in result.files)
+    assert any("unsafe zip entry" in warning for warning in result.warnings)

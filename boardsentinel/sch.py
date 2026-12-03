@@ -258,6 +258,8 @@ def build_schematic(
             meta = _doc_meta(doc)
             page = str(meta.get("name") or meta.get("title") or doc.uuid)
             wires = _load_wires(doc)
+            if doc.by_type("BUS"):
+                schematic.unsupported.add("bus")
             wire_net_by_page.setdefault(page, set())
             for wire in wires:
                 if wire.net:
@@ -326,6 +328,7 @@ def build_schematic(
                     mirror=mirror,
                 )
                 if symbol is not None and symbol.symbol_type == SHORT_SYMBOL_TYPE:
+                    schematic.unsupported.add("short_symbol")
                     warnings.append(
                         f"{page}:{designator}: short symbol is not resolved by BoardSentinel; "
                         "nets joined by this symbol are reported as separate"

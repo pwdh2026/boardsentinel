@@ -122,6 +122,10 @@ boardsentinel mcp   # read-only stdio MCP server
 
 提供 `boardsentinel_check` / `boardsentinel_diff` / `boardsentinel_gate` 三个工具，只读、不改工程；配置与提示词见 [`docs/mcp.md`](docs/mcp.md)，Agent 侧技能说明见 [`skills/boardsentinel/SKILL.md`](skills/boardsentinel/SKILL.md)。
 
+## 安全边界
+
+只读审查、ZIP 路径穿越/体积限制、MCP 只读注解、模型密钥仅环境变量。详见 [`docs/security.md`](docs/security.md)。
+
 ## 开发日志
 
 - [开发日志 01](docs/devlog-01.md)：为什么 AI 改板后需要发布闸门。

@@ -61,3 +61,10 @@ def test_autonet_name_difference_is_informational():
 def test_real_mismatch_still_blocks():
     findings = _audit_with_nets("LED_A", "CTRL")
     assert any(f.code == "PIN_NET_MISMATCH" and f.severity == SOLID for f in findings)
+
+
+def test_unsupported_semantics_are_reported():
+    project = load_project(FIXTURES / "blink-clean")
+    project.schematic.unsupported.add("bus")
+    findings = run_audit(project)
+    assert any(f.code == "UNSUPPORTED_SEMANTIC" and f.severity == "info" for f in findings)

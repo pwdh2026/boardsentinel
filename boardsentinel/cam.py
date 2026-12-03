@@ -47,6 +47,8 @@ GERBER_SUFFIXES = {
 
 OUTLINE_TOLERANCE_MM = 0.5
 DRILL_TOLERANCE_MM = 0.05
+MAX_ZIP_FILES = 5000
+MAX_ZIP_BYTES = 200 * 1024 * 1024
 
 
 @dataclass
@@ -88,12 +90,31 @@ class CamResult:
     warnings: list[str] = field(default_factory=list)
 
 
+def _zip_entries(archive: zipfile.ZipFile, warnings: list[str]):
+    total = 0
+    count = 0
+    for info in archive.infolist():
+        if info.is_dir():
+            continue
+        name = info.filename.replace("\\", "/")
+        parts = [part for part in name.split("/") if part]
+        if name.startswith("/") or any(part == ".." for part in parts):
+            warnings.append(f"ignored unsafe zip entry: {name}")
+            continue
+        count += 1
+        total += info.file_size
+        if count > MAX_ZIP_FILES or total > MAX_ZIP_BYTES:
+            warnings.append("zip entry/size limit exceeded; remaining entries ignored")
+            break
+        yield name, archive.read(info)
+
+
 def _read_artifacts(path: Path) -> tuple[dict[str, bytes], list[str]]:
     files: dict[str, bytes] = {}
     warnings: list[str] = []
     if path.is_dir():
         for item in sorted(path.rglob("*")):
-            if item.is_file():
+            if item.is_file() and not item.is_symlink():
                 try:
                     data = item.read_bytes()
                 except OSError as exc:
@@ -102,9 +123,8 @@ def _read_artifacts(path: Path) -> tuple[dict[str, bytes], list[str]]:
                 if data[:4] == b"PK\x03\x04":
                     try:
                         with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                            for name in archive.namelist():
-                                if not name.endswith("/"):
-                                    files[name] = archive.read(name)
+                            for name, content in _zip_entries(archive, warnings):
+                                files[name] = content
                     except zipfile.BadZipFile:
                         warnings.append(f"bad zip: {item}")
                 else:
@@ -113,9 +133,8 @@ def _read_artifacts(path: Path) -> tuple[dict[str, bytes], list[str]]:
         data = path.read_bytes()
         if data[:4] == b"PK\x03\x04":
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                for name in archive.namelist():
-                    if not name.endswith("/"):
-                        files[name] = archive.read(name)
+                for name, content in _zip_entries(archive, warnings):
+                    files[name] = content
         else:
             files[path.name] = data
     else:
