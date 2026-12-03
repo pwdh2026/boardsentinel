@@ -286,20 +286,15 @@ def _project_bbox_mm(project: Project) -> tuple[float, float] | None:
     xs: list[float] = []
     ys: list[float] = []
     for path in project.pcb.outline:
-        for value in path:
-            if isinstance(value, (int, float)):
-                # .eprj3 PCB coordinates are in mil.
-                xs.append(float(value) * 0.0254)
-    # POLY paths mix x/y values; infer both from paired order is unreliable,
-    # so use the raw extent of all numbers as a conservative outer box.
-    if not xs:
+        # .eprj3 PCB coordinates are in mil; a POLY path is a flat list of
+        # commands and coordinate pairs. Pair the numbers within each path.
+        numbers = [float(value) for value in path if isinstance(value, (int, float))]
+        for index in range(0, len(numbers) - 1, 2):
+            xs.append(numbers[index] * 0.0254)
+            ys.append(numbers[index + 1] * 0.0254)
+    if not xs or not ys:
         return None
-    # Heuristic: alternate coordinates are x/y in most paths.
-    x_values = [float(v) * 0.0254 for path in project.pcb.outline for v in path if isinstance(v, (int, float))][::2]
-    y_values = [float(v) * 0.0254 for path in project.pcb.outline for v in path if isinstance(v, (int, float))][1::2]
-    if not x_values or not y_values:
-        return None
-    return (max(x_values) - min(x_values), max(y_values) - min(y_values))
+    return (max(xs) - min(xs), max(ys) - min(ys))
 
 
 def _bom_check(project: Project, rows: list[dict[str, str]]) -> list[Finding]:
