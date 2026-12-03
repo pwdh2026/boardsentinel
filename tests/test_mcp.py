@@ -13,6 +13,10 @@ def test_initialize_and_tools_list():
     init = handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
     assert init["result"]["serverInfo"]["name"] == "boardsentinel"
     tools = handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    assert all(
+        tool["annotations"]["readOnlyHint"] is True
+        for tool in tools["result"]["tools"]
+    )
     names = {tool["name"] for tool in tools["result"]["tools"]}
     assert names == {
         "boardsentinel_check",

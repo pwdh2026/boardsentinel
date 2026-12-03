@@ -23,6 +23,10 @@ inputs:
     description: Where to write the Markdown report.
     required: false
     default: boardsentinel-report.md
+  sarif:
+    description: Where to write the SARIF 2.1.0 file for code scanning.
+    required: false
+    default: boardsentinel.sarif
   python-version:
     description: Python version used to run BoardSentinel.
     required: false
@@ -53,6 +57,7 @@ runs:
         BASE_REF: ${{ inputs.base-ref }}
         CONFIG: ${{ inputs.config }}
         REPORT: ${{ inputs.report }}
+        SARIF: ${{ inputs.sarif }}
       run: |
         set -uo pipefail
         base_args=()
@@ -93,5 +98,13 @@ runs:
         name: boardsentinel-report
         path: |
           ${{ inputs.report }}
+          ${{ inputs.sarif }}
           boardsentinel-console.txt
         if-no-files-found: ignore
+
+    - name: Upload SARIF to code scanning
+      if: always()
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif }}

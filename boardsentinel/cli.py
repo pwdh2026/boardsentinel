@@ -16,6 +16,7 @@ from .mcp import main as run_mcp
 from .model import Project
 from .project import load_project
 from .report import render_console, render_markdown
+from .sarif import write_sarif
 
 
 def _load(path: str) -> Project:
@@ -135,6 +136,8 @@ def cmd_gate(args: argparse.Namespace) -> int:
         print(render_console(result))
     if args.report:
         _write_report(args.report, render_markdown(project, result))
+    if args.sarif:
+        write_sarif(args.sarif, result, project)
     return 0 if result.passed else 1
 
 
@@ -210,6 +213,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_gate.add_argument("--config", help="policy TOML (default: <project>/boardsentinel.toml)")
     p_gate.add_argument("--json", action="store_true")
     p_gate.add_argument("--report", help="write a Markdown report")
+    p_gate.add_argument("--sarif", help="write SARIF 2.1.0 for GitHub code scanning")
     p_gate.set_defaults(func=cmd_gate)
 
     p_manifest = sub.add_parser(

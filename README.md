@@ -32,7 +32,7 @@ BoardSentinel 的差异位是 **revision-to-revision**：
 2. **三方交叉核验**：原理图引脚网络 ↔ PCB 焊盘网络 ↔ BOM 级属性；
 3. **信任分级闸门**：solid（可否决）/ info / advice 分离，策略文件决定哪些问题能拦住发布；
 4. **证据绑定**：报告带上工程文件 SHA-256；`manifest` 可把 Gerber/BOM/CPL 与工程版本绑定，`verify-manifest` 在发板前复核“交付包是不是这一版”；
-5. **CI 原生**：CLI + GitHub Action，PR 上直接给出阻断项。
+5. **CI 原生**：CLI + GitHub Action + SARIF 2.1.0，PR 上直接给出阻断项与 code scanning 告警。
 
 它不替代 EDA 的 ERC/DRC，也不重复官方 `easyeda-eprj3-skill` 的生成与单板检查；它补的是**版本之间的回归审查**。
 
@@ -119,6 +119,10 @@ boardsentinel mcp   # read-only stdio MCP server
 
 提供 `boardsentinel_check` / `boardsentinel_diff` / `boardsentinel_gate` 三个工具，只读、不改工程；配置与提示词见 [`docs/mcp.md`](docs/mcp.md)，Agent 侧技能说明见 [`skills/boardsentinel/SKILL.md`](skills/boardsentinel/SKILL.md)。
 
+## 专家对标
+
+我们调研了 `kicad-happy`、`lceda-pcb-automation`、`KiBot`、`FluxLink`、`kicad-diff-visualizer`、`KiCAD-MCP-Server`、官方 `easyeda-viewer` 等项目的做法。结论：单快照审图已很拥挤，BoardSentinel 的空格是“跨版本回归 + 可信放行 + 证据链”；下一步最该补的是**交付包结构核验**（Gerber/drill/BOM/CPL），再做 CI 原生与视觉 diff。完整对标、差距表与 P0/P1/P2 路线见 [`docs/expert-research.md`](docs/expert-research.md)。
+
 ## 模型验证（DeepSeek）
 
 2026-12-03 用 DeepSeek 官方接口（`deepseek-flash`）对三组案例做了“只解释、不改判据”的实测：
@@ -151,7 +155,7 @@ DEEPSEEK_API_KEY=... python tools/deepseek_review.py   --suite cases --model dee
     report: boardsentinel-report.md
 ```
 
-Action 会把基线版本 checkout 到临时 worktree，运行 `boardsentinel gate --base ...`，把报告写入 step summary 并上传 artifact。策略在工程根目录的 `boardsentinel.toml` 中配置（示例见 [`boardsentinel.example.toml`](boardsentinel.example.toml)）。
+Action 会把基线版本 checkout 到临时 worktree，运行 `boardsentinel gate --base ...`，把报告写入 step summary，并生成 `boardsentinel.sarif` 上传到 GitHub code scanning（需要 `security-events: write`；上传失败默认不淹没 gate 结果）。策略在工程根目录的 `boardsentinel.toml` 中配置（示例见 [`boardsentinel.example.toml`](boardsentinel.example.toml)）。
 
 ---
 

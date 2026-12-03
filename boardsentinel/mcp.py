@@ -22,6 +22,13 @@ PROTOCOL_VERSION = "2024-11-05"
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "boardsentinel_check",
+        "annotations": {
+            "title": "Cross-check a .eprj3 snapshot",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "description": (
             "Cross-check one EasyEDA Pro .eprj3 snapshot: schematic pin nets, "
             "PCB pad nets and BOM-level attributes. Returns findings with "
@@ -37,6 +44,13 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "boardsentinel_diff",
+        "annotations": {
+            "title": "Semantic revision diff",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "description": (
             "Semantic diff between two .eprj3 revisions: components, nets "
             "(split/merge/rename), pad nets and board outline/stackup."
@@ -52,6 +66,13 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "boardsentinel_gate",
+        "annotations": {
+            "title": "Release gate",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "description": (
             "Run the release gate (audit + optional revision diff) under a policy. "
             "Returns passed/blocking findings; the caller must not fabricate a pass."
