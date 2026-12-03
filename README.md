@@ -137,18 +137,19 @@ boardsentinel mcp   # read-only stdio MCP server
 
 ## 模型验证（DeepSeek）
 
-2026-12-03 用 DeepSeek 官方接口（`deepseek-flash`）对三组案例做了“只解释、不改判据”的实测：
+2026-12-04 用 DeepSeek 官方接口（`deepseek-flash`）对四组案例（含 CAM 交付包）做了“只解释、不改判据”的实测：
 
 - 干净案例：PASS；
 - 网络拆分案例：BLOCK，模型保留 `NET_SPLIT` 与 `PIN_NET_MISMATCH`；
-- 焊盘漂移案例：BLOCK，模型保留 `PIN_NET_MISMATCH`，并把 `PAD_NET_CHANGED` 正确标为 info。
+- 焊盘漂移案例：BLOCK，模型保留 `PIN_NET_MISMATCH`，并把 `PAD_NET_CHANGED` 正确标为 info；
+- CAM 缺钻孔案例：BLOCK，模型保留 `CAM_DRILL_MISSING`。
 
-守卫检查全部通过（未出现“可以放行/已通过”等误报措辞）。完整记录（含确定性输入、模型输出与 token 用量）见 [`docs/model-runs/deepseek-flash-2026-12-03.md`](docs/model-runs/deepseek-flash-2026-12-03.md)。密钥仅通过 `DEEPSEEK_API_KEY` 环境变量传入，不入库。
+守卫检查全部通过（未出现“可以放行/已通过”等误报措辞）。完整记录（含确定性输入、模型输出与 token 用量）见 [`docs/model-runs/deepseek-flash-2026-12-04.md`](docs/model-runs/deepseek-flash-2026-12-04.md)。密钥仅通过 `DEEPSEEK_API_KEY` 环境变量传入，不入库。
 
 复现：
 
 ```bash
-DEEPSEEK_API_KEY=... python tools/deepseek_review.py   --suite cases --model deepseek-flash   --out docs/model-runs/deepseek-flash-2026-12-03.md
+DEEPSEEK_API_KEY=... python tools/deepseek_review.py   --suite cases --model deepseek-flash   --out docs/model-runs/deepseek-flash-2026-12-04.md
 ```
 
 模型只做解释层，不能改变 gate；工具生态赛道不强制接模型。

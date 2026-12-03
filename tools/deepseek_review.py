@@ -31,9 +31,14 @@ from boardsentinel.gate import run_gate  # noqa: E402
 from boardsentinel.project import load_project  # noqa: E402
 
 CASES = {
-    "case1-clean": ("cases/case1-clean/project", None),
-    "case2-net-split": ("cases/case2-net-split/head", "cases/case2-net-split/base"),
-    "case3-padnet-drift": ("cases/case3-padnet-drift/head", "cases/case3-padnet-drift/base"),
+    "case1-clean": ("cases/case1-clean/project", None, None),
+    "case2-net-split": ("cases/case2-net-split/head", "cases/case2-net-split/base", None),
+    "case3-padnet-drift": ("cases/case3-padnet-drift/head", "cases/case3-padnet-drift/base", None),
+    "case4-cam-missing-drill": (
+        "cases/case1-clean/project",
+        None,
+        "cases/case4-cam-missing-drill/exports",
+    ),
 }
 
 
@@ -154,10 +159,10 @@ def main() -> int:
     generated_at = datetime.now(timezone.utc).isoformat()
     cases = []
     returned_model = args.model
-    for name, (project_path, base_path) in CASES.items():
+    for name, (project_path, base_path, artifacts) in CASES.items():
         project = load_project(ROOT / project_path)
         base = load_project(ROOT / base_path) if base_path else None
-        result = run_gate(project, base=base)
+        result = run_gate(project, base=base, artifacts=artifacts)
         payload = build_payload(name, result)
         messages = build_messages(payload)
         data = call_deepseek(

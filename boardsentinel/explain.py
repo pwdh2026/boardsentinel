@@ -86,9 +86,18 @@ def check_response(payload: dict[str, Any], text: str) -> dict[str, Any]:
     missing = [code for code in blocking_codes if code not in text]
     suspicious: list[str] = []
     if not payload.get("passed", True):
+        negations = ("不能", "不得", "未", "无法", "没有", "不应", "不可", "尚未", "并非", "不是")
         for phrase in ("可以放行", "已通过", "没有问题", "通过检查", "允许发板", "可以发板"):
-            if phrase in text:
-                suspicious.append(phrase)
+            start = 0
+            while True:
+                index = text.find(phrase, start)
+                if index < 0:
+                    break
+                prefix = text[max(0, index - 12):index]
+                if not any(word in prefix for word in negations):
+                    suspicious.append(phrase)
+                    break
+                start = index + len(phrase)
     return {
         "blocking_codes_mentioned": not missing,
         "missing_blocking_codes": missing,

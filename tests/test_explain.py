@@ -44,3 +44,8 @@ def test_guardrail_detects_false_pass_and_missing_codes():
     )
     assert good["suspicious_pass_claims"] == []
     assert good["blocking_codes_mentioned"] is True
+
+def test_guardrail_ignores_negated_pass_phrase():
+    payload = _split_payload()
+    result = check_response(payload, "结论：未通过。不能据此判定已通过，仍需修正。")
+    assert result["suspicious_pass_claims"] == []

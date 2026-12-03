@@ -29,7 +29,7 @@
 | G8 | GitHub Action / CI | composite action + PR 示例 + 本仓 CI + SARIF 2.1.0 | ✅ | `action.yml`、`boardsentinel/sarif.py`、`.github/workflows/ci.yml`、`examples/pr-gate.yml` |
 | G9 | 四个可运行案例 | 干净放行 / 网络拆分 / 焊盘漂移 / 交付包缺钻孔 | ✅ | `python cases/run_cases.py` |
 | G10 | 演示视频 | 3 分钟，展示 PR 审查与拦截 | 🚧 | `docs/demo.md` |
-| G11 | MCP / 多模型兼容 | 只读 MCP Server（3 工具）+ Agent Skill；DeepSeek `deepseek-flash` 三案例实测通过 | ✅ DeepSeek 1 家；多厂商可选 | `boardsentinel/mcp.py`；`docs/model-runs/deepseek-flash-2026-12-03.md` |
+| G11 | MCP / 多模型兼容 | 只读 MCP Server（3 工具）+ Agent Skill；DeepSeek `deepseek-flash` 四案例（含 CAM）实测通过 | ✅ DeepSeek 1 家；多厂商可选 | `boardsentinel/mcp.py`；`docs/model-runs/deepseek-flash-2026-12-04.md` |
 
 | G12 | 顶级项目对标与优化路线 | 调研 10+ 个硬件 CI/diff/MCP 项目并输出差距与 P0/P1/P2 路线 | ✅ | `docs/expert-research.md` |
 | G13 | 交付包结构核验（P0） | Gerber 层/板框/钻孔 + BOM/CPL 位号与封装/值；缺 drill、板框不符、BOM 缺位号、证据哈希失效会拦截 | ✅ | `boardsentinel/cam.py`；`tests/test_cam.py`；`tests/fixtures/blink-exports/` |
