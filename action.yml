@@ -1,0 +1,97 @@
+name: BoardSentinel Gate
+description: >-
+  Hardware revision gate for EasyEDA Pro .eprj3 projects: semantic diff against
+  a base revision, schematic/PCB/BOM cross-checks and a policy-controlled gate.
+author: BoardSentinel contributors
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  project:
+    description: Path to the .eprj3 project directory (or .eprj3 index file) in the repository.
+    required: true
+  base-ref:
+    description: Git ref of the baseline revision. Leave empty for a snapshot-only gate.
+    required: false
+    default: ""
+  config:
+    description: Path to a boardsentinel.toml policy file.
+    required: false
+    default: ""
+  report:
+    description: Where to write the Markdown report.
+    required: false
+    default: boardsentinel-report.md
+  python-version:
+    description: Python version used to run BoardSentinel.
+    required: false
+    default: "3.11"
+
+outputs:
+  passed:
+    description: "true when the gate passed, otherwise false."
+    value: ${{ steps.gate.outputs.passed }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install BoardSentinel
+      shell: bash
+      run: python -m pip install --disable-pip-version-check "${{ github.action_path }}"
+
+    - name: Run release gate
+      id: gate
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        BASE_REF: ${{ inputs.base-ref }}
+        CONFIG: ${{ inputs.config }}
+        REPORT: ${{ inputs.report }}
+      run: |
+        set -uo pipefail
+        base_args=()
+        worktree=""
+        if [ -n "${BASE_REF}" ]; then
+          git fetch --no-tags --depth=1 origin "${BASE_REF}" || true
+          worktree="${RUNNER_TEMP}/boardsentinel-base"
+          rm -rf "${worktree}"
+          git worktree add --detach "${worktree}" "${BASE_REF}"
+          base_args=(--base "${worktree}/${PROJECT}")
+        fi
+        config_args=()
+        if [ -n "${CONFIG}" ]; then
+          config_args=(--config "${CONFIG}")
+        fi
+        set +e
+        boardsentinel gate "${PROJECT}" "${base_args[@]}" "${config_args[@]}" \
+          --report "${REPORT}" | tee boardsentinel-console.txt
+        code=${PIPESTATUS[0]}
+        set -e
+        if [ -f "${REPORT}" ]; then
+          cat "${REPORT}" >> "${GITHUB_STEP_SUMMARY}"
+        fi
+        if [ "${code}" -eq 0 ]; then
+          echo "passed=true" >> "${GITHUB_OUTPUT}"
+        else
+          echo "passed=false" >> "${GITHUB_OUTPUT}"
+        fi
+        if [ -n "${worktree}" ]; then
+          git worktree remove --force "${worktree}" || true
+        fi
+        exit "${code}"
+
+    - name: Upload report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: boardsentinel-report
+        path: |
+          ${{ inputs.report }}
+          boardsentinel-console.txt
+        if-no-files-found: ignore

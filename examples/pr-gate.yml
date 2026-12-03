@@ -1,0 +1,36 @@
+name: hardware-pr-gate
+
+on:
+  pull_request:
+    paths:
+      - "hardware/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  boardsentinel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: BoardSentinel gate
+        id: gate
+        uses: ./
+        with:
+          project: hardware/main-board
+          base-ref: origin/${{ github.base_ref }}
+          report: boardsentinel-report.md
+
+      # Optional: publish the report as a PR comment.
+      - name: Comment report
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f boardsentinel-report.md ]; then
+            gh pr comment "${{ github.event.number }}" --body-file boardsentinel-report.md
+          fi

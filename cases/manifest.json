@@ -1,0 +1,22 @@
+{
+  "case1-clean": {
+    "project": "case1-clean/project",
+    "command": "check",
+    "expected_exit": 0,
+    "expected": "solid=0"
+  },
+  "case2-net-split": {
+    "base": "case2-net-split/base",
+    "head": "case2-net-split/head",
+    "command": "gate diff",
+    "expected_exit": 1,
+    "expected": "NET_SPLIT + PIN_NET_MISMATCH"
+  },
+  "case3-padnet-drift": {
+    "base": "case3-padnet-drift/base",
+    "head": "case3-padnet-drift/head",
+    "command": "gate diff",
+    "expected_exit": 1,
+    "expected": "PIN_NET_MISMATCH"
+  }
+}

@@ -1,0 +1,39 @@
+# BoardSentinel release policy.
+# Copy to <project>/boardsentinel.toml and adjust. Codes not listed in fail_on
+# are still reported but never block.
+
+[gate]
+fail_on = [
+  "PIN_NET_MISMATCH",
+  "COMPONENT_MISSING_IN_PCB",
+  "COMPONENT_MISSING_IN_SCH",
+  "PIN_SHORT",
+  "NET_SPLIT",
+  "NET_MERGE",
+]
+warn_on = [
+  "PIN_MISSING_ON_PCB",
+  "PAD_WITHOUT_SCH_PIN",
+  "PAD_WITHOUT_NET",
+  "SINGLE_PIN_NET",
+  "UNCONNECTED_PIN",
+  "NO_FOOTPRINT",
+  "SUPPLY_WITHOUT_FLAG",
+  "NET_WITHOUT_PINS",
+  "NET_ADDED",
+  "NET_REMOVED",
+  "NET_ENDPOINTS_CHANGED",
+  "NET_RENAMED",
+  "COMPONENT_ADDED",
+  "COMPONENT_REMOVED",
+  "COMPONENT_MODIFIED",
+  "PAD_NET_CHANGED",
+  "PAD_ADDED",
+  "PAD_REMOVED",
+  "BOARD_OUTLINE_CHANGED",
+  "STACKUP_CHANGED",
+  "LAYER_COUNT_CHANGED",
+]
+
+# Require a --base revision for release gates (recommended on release branches).
+require_diff = false

@@ -1,0 +1,40 @@
+from pathlib import Path
+
+from boardsentinel.audit import SOLID, run_audit
+from boardsentinel.project import load_project
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _solid(findings):
+    return [f for f in findings if f.severity == SOLID]
+
+
+def test_clean_project_has_no_solid_findings():
+    findings = run_audit(load_project(FIXTURES / "blink-clean"))
+    assert _solid(findings) == []
+
+
+def test_pad_net_drift_is_solid_mismatch():
+    findings = _solid(run_audit(load_project(FIXTURES / "blink-padnet-drift")))
+    codes = [f.code for f in findings]
+    assert "PIN_NET_MISMATCH" in codes
+    mismatch = next(f for f in findings if f.code == "PIN_NET_MISMATCH")
+    assert mismatch.details["designator"] == "R1"
+    assert mismatch.details["pin"] == "2"
+
+
+def test_unrecoverable_schematic_netlist_never_blocks():
+    project = load_project(FIXTURES / "blink-clean")
+    for component in project.schematic.components.values():
+        for pin in component.pins.values():
+            pin.net = None
+    findings = run_audit(project)
+    assert _solid(findings) == []
+    assert any(f.code == "SCH_NETLIST_UNAVAILABLE" for f in findings)
+
+
+def test_split_project_has_mismatch_and_single_pin_advice():
+    findings = run_audit(load_project(FIXTURES / "blink-net-split"))
+    assert any(f.code == "PIN_NET_MISMATCH" and f.severity == SOLID for f in findings)
+    assert any(f.code == "SINGLE_PIN_NET" for f in findings)
