@@ -10,3 +10,7 @@ boardsentinel-report.md
 boardsentinel-console.txt
 .DS_Store
 Thumbs.db
+.env
+.env.*
+*.key
+secrets/
