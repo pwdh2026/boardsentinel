@@ -12,6 +12,7 @@ from .audit import SOLID, run_audit, summarize
 from .cam import run_cam
 from .diff import run_diff
 from .gate import GateConfig, run_gate
+from .gitref import GitRefError, cleanup_worktree, resolve_base_ref
 from .manifest import build_manifest, verify_manifest
 from .mcp import main as run_mcp
 from .model import Project
@@ -53,7 +54,8 @@ def _project_summary(project: Project) -> dict:
 
 def cmd_check(args: argparse.Namespace) -> int:
     project = _load(args.project)
-    findings = run_audit(project)
+    config = GateConfig.load(project.root)
+    findings = run_audit(project, config.net_aliases)
     summary = summarize(findings)
     payload = {
         "project": _project_summary(project),
@@ -126,16 +128,29 @@ def cmd_diff(args: argparse.Namespace) -> int:
 
 def cmd_gate(args: argparse.Namespace) -> int:
     project = _load(args.project)
-    base = _load(args.base) if args.base else None
-    config = GateConfig.load(project.root, args.config)
-    result = run_gate(
-        project,
-        base=base,
-        config=config,
-        artifacts=args.artifacts,
-        bom=args.bom,
-        cpl=args.cpl,
-    )
+    worktree = None
+    root = None
+    try:
+        if args.base_ref:
+            base_path, worktree, root = resolve_base_ref(project.root, args.base_ref)
+            base = _load(base_path)
+        else:
+            base = _load(args.base) if args.base else None
+        config = GateConfig.load(project.root, args.config)
+        result = run_gate(
+            project,
+            base=base,
+            config=config,
+            artifacts=args.artifacts,
+            bom=args.bom,
+            cpl=args.cpl,
+        )
+    except GitRefError as exc:
+        print(f"git ref error: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        if worktree is not None and root is not None:
+            cleanup_worktree(worktree, root)
     payload = result.to_dict()
     payload["project_detail"] = _project_summary(project)
     if args.json:
@@ -244,7 +259,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_gate = sub.add_parser("gate", help="release gate (audit + optional revision diff)")
     p_gate.add_argument("project", help="project directory or .eprj3 file")
-    p_gate.add_argument("--base", help="baseline revision for a diff gate")
+    base_group = p_gate.add_mutually_exclusive_group()
+    base_group.add_argument("--base", help="baseline project directory")
+    base_group.add_argument(
+        "--base-ref", help="git ref (tag/branch/commit) checked out into a temporary worktree"
+    )
     p_gate.add_argument("--config", help="policy TOML (default: <project>/boardsentinel.toml)")
     p_gate.add_argument("--artifacts", help="Gerber ZIP/directory for CAM checks")
     p_gate.add_argument("--bom", help="Exported BOM CSV")

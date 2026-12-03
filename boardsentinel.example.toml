@@ -57,3 +57,13 @@ warn_on = [
 
 # Require a --base revision for release gates (recommended on release branches).
 require_diff = false
+
+# Intentional net merges, e.g. schematic ground variants tied at the PCB.
+net_aliases = { PGND = "GND", DGND = "GND" }
+
+# Verified exceptions are reported as EXCEPTION_APPLIED, never silently hidden.
+[[gate.exceptions]]
+code = "PIN_NET_MISMATCH"
+designator = "D1"
+reason = "footprint pad numbering convention; verified against the datasheet"
+owner = "hardware-team"

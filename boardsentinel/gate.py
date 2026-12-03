@@ -72,6 +72,8 @@ DEFAULT_WARN_ON = {
     "CAM_DRILL_MIN",
     "CAM_DRILL_MIN_MISMATCH",
     "CAM_DRILL_COUNT",
+    "NET_ALIAS_APPLIED",
+    "EXCEPTION_APPLIED",
 }
 
 
@@ -80,6 +82,8 @@ class GateConfig:
     fail_on: set[str] = field(default_factory=lambda: set(DEFAULT_FAIL_ON))
     warn_on: set[str] = field(default_factory=lambda: set(DEFAULT_WARN_ON))
     require_diff: bool = False
+    net_aliases: dict[str, str] = field(default_factory=dict)
+    exceptions: list[dict] = field(default_factory=list)
 
     @classmethod
     def load(cls, project_root: Path, config_path: str | Path | None = None) -> "GateConfig":
@@ -91,10 +95,18 @@ class GateConfig:
         except (OSError, tomllib.TOMLDecodeError):
             return cls()
         gate = data.get("gate", {})
+        aliases = gate.get("net_aliases", {})
+        if not isinstance(aliases, dict):
+            aliases = {}
+        exceptions = gate.get("exceptions", [])
+        if not isinstance(exceptions, list):
+            exceptions = []
         return cls(
             fail_on=set(gate.get("fail_on", DEFAULT_FAIL_ON)),
             warn_on=set(gate.get("warn_on", DEFAULT_WARN_ON)),
             require_diff=bool(gate.get("require_diff", False)),
+            net_aliases={str(k): str(v) for k, v in aliases.items() if v is not None},
+            exceptions=[item for item in exceptions if isinstance(item, dict)],
         )
 
 
@@ -131,6 +143,45 @@ class GateResult:
                 "require_diff": self.config.require_diff,
             },
         }
+
+
+def _rule_matches(finding: Finding, rule: dict) -> bool:
+    code = str(rule.get("code", ""))
+    if code and code != "*" and code != finding.code:
+        return False
+    for key in ("designator", "pin", "pad", "net", "name"):
+        expected = rule.get(key)
+        if expected is None:
+            continue
+        if str(finding.details.get(key)) != str(expected):
+            return False
+    return True
+
+
+def _apply_exceptions(findings: list[Finding], rules: list[dict]) -> list[Finding]:
+    if not rules:
+        return findings
+    out: list[Finding] = []
+    for finding in findings:
+        rule = next((r for r in rules if _rule_matches(finding, r)), None)
+        if rule is None:
+            out.append(finding)
+            continue
+        out.append(
+            Finding(
+                "EXCEPTION_APPLIED",
+                INFO,
+                f"suppressed {finding.code}: {finding.message} "
+                f"(reason: {rule.get('reason', 'no reason recorded')})",
+                {
+                    "original_code": finding.code,
+                    "original_details": finding.details,
+                    "reason": rule.get("reason", ""),
+                    "owner": rule.get("owner", ""),
+                },
+            )
+        )
+    return out
 
 
 def _is_blocking(finding: Finding, config: GateConfig) -> bool:
@@ -188,7 +239,7 @@ def run_gate(
     cpl: str | None = None,
 ) -> GateResult:
     config = config or GateConfig.load(project.root)
-    findings = run_audit(project)
+    findings = run_audit(project, config.net_aliases)
     if artifacts:
         cam_findings, _cam_result = run_cam(project, artifacts, bom, cpl)
         findings.extend(cam_findings)
@@ -196,6 +247,7 @@ def run_gate(
     if base is not None:
         diff = run_diff(base, project)
         findings.extend(_diff_findings(diff))
+    findings = _apply_exceptions(findings, config.exceptions)
     if config.require_diff and base is None:
         findings.append(
             Finding(

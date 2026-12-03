@@ -1,0 +1,42 @@
+name: action-selftest
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  clean-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run clean gate through the composite action
+        id: gate
+        uses: ./
+        with:
+          project: cases/case1-clean/project
+          artifacts: tests/fixtures/blink-exports
+          report: action-clean-report.md
+      - name: Assert pass
+        run: |
+          test "${{ steps.gate.outputs.passed }}" = "true"
+
+  blocked-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run blocked gate through the composite action
+        id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          project: cases/case1-clean/project
+          artifacts: cases/case4-cam-missing-drill/exports
+          report: action-block-report.md
+      - name: Assert blocked
+        run: |
+          test "${{ steps.gate.outputs.passed }}" = "false"

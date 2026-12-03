@@ -13,6 +13,7 @@ from typing import Any
 
 from . import __version__
 from .audit import run_audit, summarize
+from .cam import run_cam
 from .diff import run_diff
 from .gate import GateConfig, run_gate
 from .project import load_project
@@ -65,6 +66,31 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "boardsentinel_cam",
+        "annotations": {
+            "title": "Structural manufacturing-package check",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "description": (
+            "Check a Gerber ZIP/directory plus BOM/CPL against the .eprj3 "
+            "project: layer set, outline bbox, drill, designators. Structural "
+            "only; no copper-connectivity reconstruction."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project": {"type": "string"},
+                "artifacts": {"type": "string"},
+                "bom": {"type": "string"},
+                "cpl": {"type": "string"},
+            },
+            "required": ["project", "artifacts"],
+        },
+    },
+    {
         "name": "boardsentinel_gate",
         "annotations": {
             "title": "Release gate",
@@ -111,7 +137,8 @@ def _content(payload: dict[str, Any]) -> dict[str, Any]:
 def _call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     if name == "boardsentinel_check":
         project = load_project(arguments["project"])
-        findings = run_audit(project)
+        config = GateConfig.load(project.root)
+        findings = run_audit(project, config.net_aliases)
         return _content(
             {
                 "project": _project_summary(project),
@@ -123,6 +150,21 @@ def _call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         base = load_project(arguments["base"])
         head = load_project(arguments["head"])
         return _content({"diff": run_diff(base, head).to_dict()})
+    if name == "boardsentinel_cam":
+        project = load_project(arguments["project"])
+        findings, _cam = run_cam(
+            project,
+            arguments["artifacts"],
+            arguments.get("bom"),
+            arguments.get("cpl"),
+        )
+        return _content(
+            {
+                "project": _project_summary(project),
+                "summary": summarize(findings),
+                "findings": [f.to_dict() for f in findings],
+            }
+        )
     if name == "boardsentinel_gate":
         project = load_project(arguments["project"])
         base = load_project(arguments["base"]) if arguments.get("base") else None

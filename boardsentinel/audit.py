@@ -35,6 +35,16 @@ def _is_auto_net(name: str | None) -> bool:
     return bool(name and AUTO_NET_RE.match(name.strip()))
 
 
+def _canon_net(name: str | None, aliases: dict[str, str] | None) -> str:
+    current = _norm_net(name)
+    mapping = aliases or {}
+    seen: set[str] = set()
+    while current in mapping and current not in seen:
+        seen.add(current)
+        current = _norm_net(mapping[current])
+    return current
+
+
 def _is_ground_like(name: str | None) -> bool:
     if not name:
         return False
@@ -70,7 +80,9 @@ def _is_connected(net: str | None) -> bool:
     return _norm_net(net).upper() not in UNCONNECTED
 
 
-def run_audit(project: Project) -> list[Finding]:
+def run_audit(
+    project: Project, net_aliases: dict[str, str] | None = None
+) -> list[Finding]:
     findings: list[Finding] = []
     sch = project.schematic
     pcb = project.pcb
@@ -167,7 +179,7 @@ def run_audit(project: Project) -> list[Finding]:
                         )
                     )
                     continue
-                if _norm_net(sch_net) != _norm_net(pcb_net):
+                if _canon_net(sch_net, net_aliases) != _canon_net(pcb_net, net_aliases):
                     details = {
                         "designator": designator,
                         "pin": number,
@@ -203,6 +215,20 @@ def run_audit(project: Project) -> list[Finding]:
                                 details,
                             )
                         )
+                elif _norm_net(sch_net) != _norm_net(pcb_net):
+                    findings.append(
+                        Finding(
+                            "NET_ALIAS_APPLIED",
+                            INFO,
+                            f"{designator}.{number}: {sch_net!r} and {pcb_net!r} are treated as aliases",
+                            {
+                                "designator": designator,
+                                "pin": number,
+                                "schematic_net": sch_net,
+                                "pcb_net": pcb_net,
+                            },
+                        )
+                    )
             for pad, net in sorted(pad_nets.items()):
                 if pad not in sch_pins:
                     findings.append(

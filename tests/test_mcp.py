@@ -20,6 +20,7 @@ def test_initialize_and_tools_list():
     names = {tool["name"] for tool in tools["result"]["tools"]}
     assert names == {
         "boardsentinel_check",
+        "boardsentinel_cam",
         "boardsentinel_diff",
         "boardsentinel_gate",
     }
@@ -57,6 +58,23 @@ def test_tool_call_check_and_gate():
     payload = json.loads(gate["result"]["content"][0]["text"])
     assert payload["passed"] is False
 
+    cam = handle(
+        {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {
+                "name": "boardsentinel_cam",
+                "arguments": {
+                    "project": str(FIXTURES / "blink-clean"),
+                    "artifacts": str(FIXTURES / "blink-exports"),
+                },
+            },
+        }
+    )
+    cam_payload = json.loads(cam["result"]["content"][0]["text"])
+    assert cam_payload["summary"]["solid"] == 0
+
 
 def test_stdio_server_roundtrip():
     env = dict(os.environ)
@@ -80,4 +98,4 @@ def test_stdio_server_roundtrip():
     assert proc.returncode == 0, proc.stderr
     responses = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
     assert responses[0]["result"]["protocolVersion"]
-    assert len(responses[1]["result"]["tools"]) == 3
+    assert len(responses[1]["result"]["tools"]) == 4

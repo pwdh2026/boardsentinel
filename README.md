@@ -121,6 +121,10 @@ boardsentinel mcp   # read-only stdio MCP server
 
 提供 `boardsentinel_check` / `boardsentinel_diff` / `boardsentinel_gate` 三个工具，只读、不改工程；配置与提示词见 [`docs/mcp.md`](docs/mcp.md)，Agent 侧技能说明见 [`skills/boardsentinel/SKILL.md`](skills/boardsentinel/SKILL.md)。
 
+## 开发日志
+
+- [开发日志 01](docs/devlog-01.md)：为什么 AI 改板后需要发布闸门。
+
 ## 专家对标
 
 我们调研了 `kicad-happy`、`lceda-pcb-automation`、`KiBot`、`FluxLink`、`kicad-diff-visualizer`、`KiCAD-MCP-Server`、官方 `easyeda-viewer` 等项目的做法。结论：单快照审图已很拥挤，BoardSentinel 的空格是“跨版本回归 + 可信放行 + 证据链”；下一步最该补的是**交付包结构核验**（Gerber/drill/BOM/CPL），再做 CI 原生与视觉 diff。完整对标、差距表与 P0/P1/P2 路线见 [`docs/expert-research.md`](docs/expert-research.md)。
@@ -170,7 +174,9 @@ Action 会把基线版本 checkout 到临时 worktree，运行 `boardsentinel ga
 | info | 有用信号，可能是有意为之 | 否 |
 | advice | 风格 / 卫生建议 | 否 |
 
-默认拦截：`PIN_NET_MISMATCH`、`COMPONENT_MISSING_IN_PCB`、`COMPONENT_MISSING_IN_SCH`、`PIN_SHORT`、`NET_SPLIT`、`NET_MERGE`。其余只报告。
+默认拦截：`PIN_NET_MISMATCH`、`COMPONENT_MISSING_IN_PCB`、`COMPONENT_MISSING_IN_SCH`、`PIN_SHORT`、`NET_SPLIT`、`NET_MERGE`，以及带 `--artifacts` 时的 CAM 缺层/缺钻孔/板框不符/BOM 位号缺失。其余只报告。
+
+真实工程可以用 `net_aliases` 声明有意合并的地网络，用 `known exceptions` 记录已核实的约定；例外不会静默消失，报告会输出 `EXCEPTION_APPLIED` 并带上 reason/owner。
 
 设计原则：**会误报的判据不许有否决权。** 策略可以收紧，但每个拦截项都必须能追溯到工程数据。
 

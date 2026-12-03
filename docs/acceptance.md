@@ -10,7 +10,7 @@
 | R2 | 中文 README | ✅ | `README.md` |
 | R3 | 目标验收表 | ✅ | 本文件 |
 | R4 | ≥3 个可运行测试案例 | ✅ | `cases/` + `python cases/run_cases.py` |
-| R5 | 真实、连续开发记录 | 🚧 进行中 | 已有 8+ 个 commit；按日继续提交，禁止临近截止一次性上传 |
+| R5 | 真实、连续开发记录 | 🚧 进行中 | 已有 12+ 个 commit；按日继续提交，禁止临近截止一次性上传 |
 | R6 | 项目演示视频 | 🚧 待录制 | 脚本见 `docs/demo.md` |
 | R7 | 统一参赛话题 | ✅ | README 顶部；提交前与官网核对（官网与灵感库文案不一致） |
 | R8 | 实质接入 `.eprj3` 工程数据 | ✅ | 直接解析官方格式日志，不使用预设结果 |
@@ -33,6 +33,8 @@
 
 | G12 | 顶级项目对标与优化路线 | 调研 10+ 个硬件 CI/diff/MCP 项目并输出差距与 P0/P1/P2 路线 | ✅ | `docs/expert-research.md` |
 | G13 | 交付包结构核验（P0） | Gerber 层/板框/钻孔 + BOM/CPL 位号与封装/值；缺 drill、板框不符、BOM 缺位号会拦截 | ✅ | `boardsentinel/cam.py`；`tests/test_cam.py`；`tests/fixtures/blink-exports/` |
+| G14 | git 基线 + 例外策略 | `--base-ref` 自动 worktree；`net_aliases` / `known exceptions` 带 reason，不静默隐藏 | ✅ | `boardsentinel/gitref.py`；`boardsentinel/gate.py`；`tests/test_gitref.py` |
+| G15 | Action 自测 | 本仓 workflow 用 composite action 跑 clean 与 blocked 两条路径 | ✅ | `.github/workflows/action-selftest.yml` |
 
 ## C. 验收命令（可直接复现）
 
