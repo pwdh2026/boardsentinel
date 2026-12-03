@@ -22,6 +22,7 @@ fail_on = [
   "CAM_CPL_EMPTY",
   "CAM_CPL_NO_DESIGNATOR",
   "CAM_CPL_EXTRA",
+  "CAM_ARTIFACT_STALE",
 ]
 warn_on = [
   "PIN_MISSING_ON_PCB",

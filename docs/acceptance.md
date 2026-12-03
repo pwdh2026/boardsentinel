@@ -32,7 +32,7 @@
 | G11 | MCP / 多模型兼容 | 只读 MCP Server（3 工具）+ Agent Skill；DeepSeek `deepseek-flash` 三案例实测通过 | ✅ DeepSeek 1 家；多厂商可选 | `boardsentinel/mcp.py`；`docs/model-runs/deepseek-flash-2026-12-03.md` |
 
 | G12 | 顶级项目对标与优化路线 | 调研 10+ 个硬件 CI/diff/MCP 项目并输出差距与 P0/P1/P2 路线 | ✅ | `docs/expert-research.md` |
-| G13 | 交付包结构核验（P0） | Gerber 层/板框/钻孔 + BOM/CPL 位号与封装/值；缺 drill、板框不符、BOM 缺位号会拦截 | ✅ | `boardsentinel/cam.py`；`tests/test_cam.py`；`tests/fixtures/blink-exports/` |
+| G13 | 交付包结构核验（P0） | Gerber 层/板框/钻孔 + BOM/CPL 位号与封装/值；缺 drill、板框不符、BOM 缺位号、证据哈希失效会拦截 | ✅ | `boardsentinel/cam.py`；`tests/test_cam.py`；`tests/fixtures/blink-exports/` |
 | G14 | git 基线 + 例外策略 | `--base-ref` 自动 worktree；`net_aliases` / `known exceptions` 带 reason，不静默隐藏 | ✅ | `boardsentinel/gitref.py`；`boardsentinel/gate.py`；`tests/test_gitref.py` |
 | G15 | Action 自测 | 本仓 workflow 用 composite action 跑 clean 与 blocked 两条路径 | ✅ | `.github/workflows/action-selftest.yml` |
 

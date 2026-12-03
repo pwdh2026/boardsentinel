@@ -196,7 +196,9 @@ def cmd_verify_manifest(args: argparse.Namespace) -> int:
 
 def cmd_cam(args: argparse.Namespace) -> int:
     project = _load(args.project)
-    findings, cam_result = run_cam(project, args.artifacts, args.bom, args.cpl)
+    findings, cam_result = run_cam(
+        project, args.artifacts, args.bom, args.cpl, args.manifest
+    )
     summary = summarize(findings)
     if args.json:
         _print_json(
@@ -271,6 +273,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_gate.add_argument("--artifacts", help="Gerber ZIP/directory for CAM checks")
     p_gate.add_argument("--bom", help="Exported BOM CSV")
     p_gate.add_argument("--cpl", help="Exported CPL CSV")
+    p_gate.add_argument("--manifest", help="manifest JSON for evidence verification")
     p_gate.add_argument("--json", action="store_true")
     p_gate.add_argument("--report", help="write a Markdown report")
     p_gate.add_argument("--sarif", help="write SARIF 2.1.0 for GitHub code scanning")
@@ -301,6 +304,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_cam.add_argument("--artifacts", required=True, help="Gerber ZIP/directory")
     p_cam.add_argument("--bom", help="BOM CSV (auto-detected in a directory)")
     p_cam.add_argument("--cpl", help="CPL CSV (auto-detected in a directory)")
+    p_cam.add_argument("--manifest", help="manifest JSON for artifact/project hash verification")
     p_cam.add_argument("--json", action="store_true")
     p_cam.set_defaults(func=cmd_cam)
 

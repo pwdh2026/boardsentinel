@@ -72,3 +72,35 @@ def test_bom_missing_designator_blocks(tmp_path):
     )
     findings, _ = run_cam(load_project(PROJECT), EXPORTS, bom_path=bom)
     assert any(f.code == "CAM_BOM_MISSING" and f.severity == "solid" for f in findings)
+
+def test_manifest_stale_artifacts_block(tmp_path):
+    from boardsentinel.manifest import build_manifest, verify_manifest
+
+    exports = tmp_path / "exports"
+    import shutil
+
+    shutil.copytree(EXPORTS, exports)
+    project = load_project(PROJECT)
+    artifact_files = [
+        exports / "blink_GERBER.zip",
+        exports / "blink_BOM.csv",
+        exports / "blink_CPL.csv",
+    ]
+    manifest = build_manifest(project, [str(path) for path in artifact_files])
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(__import__("json").dumps(manifest), encoding="utf-8")
+    assert verify_manifest(manifest_path) == []
+
+    # Change the copied BOM after the manifest was created.
+    bom = exports / "blink_BOM.csv"
+    bom.write_text(
+        "No.\tQuantity\tDesignator\tFootprint\tValue\tDevice\n"
+        "1\t1\tJ1\tHDR_2P\t\t\n",
+        encoding="utf-16",
+    )
+    findings, _ = run_cam(
+        project, exports, manifest_path=manifest_path
+    )
+    assert any(
+        f.code == "CAM_ARTIFACT_STALE" and f.severity == "solid" for f in findings
+    )

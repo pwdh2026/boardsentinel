@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from .audit import ADVICE, INFO, SOLID, Finding
+from .manifest import verify_manifest
 from .model import Project
 
 GERBER_SUFFIXES = {
@@ -459,6 +460,7 @@ def run_cam(
     artifacts: str | Path,
     bom_path: str | Path | None = None,
     cpl_path: str | Path | None = None,
+    manifest_path: str | Path | None = None,
 ) -> tuple[list[Finding], CamResult]:
     result = CamResult()
     artifact_path = Path(artifacts)
@@ -591,4 +593,14 @@ def run_cam(
             for part in _designators(row.get(key, ""))
         }
         findings.extend(_cpl_check(project, cpl_rows))
+    if manifest_path is not None:
+        for issue in verify_manifest(manifest_path):
+            findings.append(
+                Finding(
+                    "CAM_ARTIFACT_STALE",
+                    SOLID,
+                    f"artifact evidence mismatch: {issue}",
+                    {"issue": issue},
+                )
+            )
     return findings, result

@@ -30,7 +30,7 @@ AI 已经能帮忙改原理图、改 PCB 了。但每次改版之后，团队真
 - 客户端 4.1.60 可直接打开 `.eprj3`，导出的 Protel2 网表与 BoardSentinel 重建逐引脚一致；
 - 真实开源工程 ESP32_S3_Central_Control：50/50 个命名网络与官方 netlist 一致；闸门只留下 2 条与官方 ERC 重合的 D1 问题（其余自动网名/地别名降级为 info）；
 - 本机客户端导出的真实 Gerber ZIP/BOM/CPL：结构核验 solid=0；缺 drill、板框不符、BOM 缺位号都会拦截；
-- 43 个单测、4 个可运行案例；CI 绿色。
+- 44 个单测、4 个可运行案例；CI 绿色。
 
 > 这些数字都可以在仓库的 `docs/validation.md`、`cases/` 与 GitHub Actions 日志里复核。
 

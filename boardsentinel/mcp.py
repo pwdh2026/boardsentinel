@@ -112,6 +112,7 @@ TOOLS: list[dict[str, Any]] = [
                 "artifacts": {"type": "string", "description": "Optional Gerber ZIP/directory for CAM checks"},
                 "bom": {"type": "string", "description": "Optional exported BOM CSV"},
                 "cpl": {"type": "string", "description": "Optional exported CPL CSV"},
+                "manifest": {"type": "string", "description": "Optional evidence manifest JSON"},
             },
             "required": ["project"],
         },
@@ -157,6 +158,7 @@ def _call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             arguments["artifacts"],
             arguments.get("bom"),
             arguments.get("cpl"),
+            arguments.get("manifest"),
         )
         return _content(
             {
@@ -177,6 +179,7 @@ def _call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 artifacts=arguments.get("artifacts"),
                 bom=arguments.get("bom"),
                 cpl=arguments.get("cpl"),
+                manifest=arguments.get("manifest"),
             ).to_dict()
         )
     raise ValueError(f"unknown tool: {name}")

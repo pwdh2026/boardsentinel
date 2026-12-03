@@ -36,6 +36,7 @@ DEFAULT_FAIL_ON = {
     "CAM_CPL_EMPTY",
     "CAM_CPL_NO_DESIGNATOR",
     "CAM_CPL_EXTRA",
+    "CAM_ARTIFACT_STALE",
 }
 DEFAULT_WARN_ON = {
     "PIN_MISSING_ON_PCB",
@@ -238,11 +239,12 @@ def run_gate(
     artifacts: str | None = None,
     bom: str | None = None,
     cpl: str | None = None,
+    manifest: str | None = None,
 ) -> GateResult:
     config = config or GateConfig.load(project.root)
     findings = run_audit(project, config.net_aliases)
     if artifacts:
-        cam_findings, _cam_result = run_cam(project, artifacts, bom, cpl)
+        cam_findings, _cam_result = run_cam(project, artifacts, bom, cpl, manifest)
         findings.extend(cam_findings)
     diff = None
     if base is not None:

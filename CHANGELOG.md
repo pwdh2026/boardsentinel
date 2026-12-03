@@ -7,6 +7,7 @@
 - MCP `boardsentinel_cam` tool; action self-test for clean/blocked paths.
 - Windows CI; self-contained HTML report; SARIF 2.1.0.
 - ZIP path-traversal/size hardening and `UNSUPPORTED_SEMANTIC` reporting.
+- `cam --manifest` verifies artifact/project hashes and blocks stale evidence.
 
 ## v0.1.0 — 2026-12-04
 

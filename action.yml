@@ -43,6 +43,10 @@ inputs:
     description: Optional exported CPL CSV.
     required: false
     default: ""
+  manifest:
+    description: Optional evidence manifest JSON for artifact/project hashes.
+    required: false
+    default: ""
   python-version:
     description: Python version used to run BoardSentinel.
     required: false
@@ -78,6 +82,7 @@ runs:
         ARTIFACTS: ${{ inputs.artifacts }}
         BOM: ${{ inputs.bom }}
         CPL: ${{ inputs.cpl }}
+        MANIFEST: ${{ inputs.manifest }}
       run: |
         set -uo pipefail
         base_args=()
@@ -102,6 +107,9 @@ runs:
         fi
         if [ -n "${CPL}" ]; then
           artifact_args+=(--cpl "${CPL}")
+        fi
+        if [ -n "${MANIFEST}" ]; then
+          artifact_args+=(--manifest "${MANIFEST}")
         fi
         set +e
         boardsentinel gate "${PROJECT}" "${base_args[@]}" "${config_args[@]}" \
