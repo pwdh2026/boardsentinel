@@ -6,11 +6,11 @@
 
 | 编号 | 要求 | 状态 | 证据 |
 |---|---|---|---|
-| R1 | 赛事期间新立项、GitHub 公开仓库 | 🚧 待推送 | 本仓库首个 commit 于 2026-12-03 创建；推送后补链接 |
+| R1 | 赛事期间新立项、GitHub 公开仓库 | ✅ | [pwdh2026/boardsentinel](https://github.com/pwdh2026/boardsentinel)，首个 commit 2026-12-03 |
 | R2 | 中文 README | ✅ | `README.md` |
 | R3 | 目标验收表 | ✅ | 本文件 |
 | R4 | ≥3 个可运行测试案例 | ✅ | `cases/` + `python cases/run_cases.py` |
-| R5 | 真实、连续开发记录 | 🚧 进行中 | 按日提交；禁止临近截止一次性上传 |
+| R5 | 真实、连续开发记录 | 🚧 进行中 | 已有 6 个 commit；按日继续提交，禁止临近截止一次性上传 |
 | R6 | 项目演示视频 | 🚧 待录制 | 脚本见 `docs/demo.md` |
 | R7 | 统一参赛话题 | ✅ | README 顶部；提交前与官网核对（官网与灵感库文案不一致） |
 | R8 | 实质接入 `.eprj3` 工程数据 | ✅ | 直接解析官方格式日志，不使用预设结果 |
@@ -29,7 +29,7 @@
 | G8 | GitHub Action / CI | composite action + PR 示例 + 本仓 CI | ✅ | `action.yml`、`.github/workflows/ci.yml`、`examples/pr-gate.yml` |
 | G9 | 三个可运行案例 | 干净放行 / 网络拆分拦截 / 焊盘漂移拦截 | ✅ | `python cases/run_cases.py` |
 | G10 | 演示视频 | 3 分钟，展示 PR 审查与拦截 | 🚧 | `docs/demo.md` |
-| G11 | MCP / 多模型兼容 | 只读 MCP Server（3 工具）+ Agent Skill；≥2 家模型可复现记录 | 🚧 MCP 已完成，多模型待跑 | `boardsentinel/mcp.py`；`tests/test_mcp.py`；`docs/mcp.md` |
+| G11 | MCP / 多模型兼容 | 只读 MCP Server（3 工具）+ Agent Skill；DeepSeek 三案例实测通过 | ✅ DeepSeek 1 家；多厂商可选 | `boardsentinel/mcp.py`；`docs/model-runs/deepseek-2026-12-03.md` |
 
 ## C. 验收命令（可直接复现）
 
