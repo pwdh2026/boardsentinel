@@ -86,6 +86,8 @@ class BoardChange:
 class DiffResult:
     base_name: str
     head_name: str
+    base_root: str = ""
+    head_root: str = ""
     components: list[ComponentChange] = field(default_factory=list)
     nets: list[NetChange] = field(default_factory=list)
     pads: list[PadNetChange] = field(default_factory=list)
@@ -103,6 +105,8 @@ class DiffResult:
         return {
             "base": self.base_name,
             "head": self.head_name,
+            "base_root": self.base_root,
+            "head_root": self.head_root,
             "components": [c.to_dict() for c in self.components],
             "nets": [n.to_dict() for n in self.nets],
             "pads": [p.to_dict() for p in self.pads],
@@ -343,6 +347,8 @@ def run_diff(base: Project, head: Project) -> DiffResult:
     return DiffResult(
         base_name=base.name,
         head_name=head.name,
+        base_root=str(base.root),
+        head_root=str(head.root),
         components=_diff_components(base, head),
         nets=_diff_nets(base, head),
         pads=_diff_pads(base, head),

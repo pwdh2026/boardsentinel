@@ -31,7 +31,10 @@ def render_markdown(
     lines.append("")
     lines.append(f"> 结论：**{status}**")
     if result.base_name:
-        lines.append(f"> 对比基线：`{result.base_name}` → `{result.project_name}`")
+        base_label = result.base_name
+        if result.diff is not None and result.base_name == result.project_name:
+            base_label = f"{result.base_name} ({result.diff.base_root})"
+        lines.append(f"> 对比基线：`{base_label}` → `{result.project_name}`")
     else:
         lines.append("> 模式：单快照核验（未提供基线版本）")
     lines.append("")

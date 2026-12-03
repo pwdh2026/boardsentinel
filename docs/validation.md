@@ -123,7 +123,22 @@ python -m boardsentinel cam cases/case1-clean/project   --artifacts tests/fixtur
 
 限制：只做结构核验，不做铜层连通性/边缘间距/环宽/阻焊坝几何检查。
 
-## 6. 复现命令
+## 6. 真实工程语义 diff（2026-12-04）
+
+以同一 ESP32_S3_Central_Control 工程为基线，复制一份 head 并把 `R1.2` 的焊盘网络从 `GND` 改为 `CTRL`：
+
+```bash
+python -m boardsentinel diff real-esp32/lceda real-esp32-head
+python -m boardsentinel gate real-esp32-head --base real-esp32/lceda
+```
+
+结果：
+
+- diff：`pads=1`、`high_risk=1`，输出 `R1.2 PAD_NET_CHANGED GND -> CTRL`；耗时约 1.6 s；
+- gate：BLOCK，3 条 solid = 原有 D1 两条 + 新增 `R1.2: schematic GND != PCB CTRL`，info=125；
+- head 是临时副本，不进入仓库。
+
+## 7. 复现命令
 
 ```bash
 git clone --depth 1 https://github.com/UnCrash-ORG/esp32_s3_central_control.git

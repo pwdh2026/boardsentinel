@@ -101,7 +101,10 @@ def cmd_diff(args: argparse.Namespace) -> int:
     if args.json:
         _print_json(payload)
     else:
-        print(f"BoardSentinel diff: {base.name} → {head.name}")
+        label = base.name
+        if base.name == head.name:
+            label = f"{base.name} ({base.root})"
+        print(f"BoardSentinel diff: {label} → {head.name} ({head.root})")
         print(
             f"  components={len(diff.components)} nets={len(diff.nets)} "
             f"pads={len(diff.pads)} board={len(diff.board)} "
