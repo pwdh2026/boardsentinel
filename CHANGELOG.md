@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 — 2026-12-04
 
 - `gate --base-ref` resolves a git ref into a temporary worktree.
 - `net_aliases` and `known exceptions` with `NET_ALIAS_APPLIED` / `EXCEPTION_APPLIED`.
@@ -8,6 +8,7 @@
 - Windows CI; self-contained HTML report; SARIF 2.1.0.
 - ZIP path-traversal/size hardening and `UNSUPPORTED_SEMANTIC` reporting.
 - `cam --manifest` verifies artifact/project hashes and blocks stale evidence.
+- Real-project diff validation (ESP32_S3_Central_Control, 80 designators, ~1.6 s).
 
 ## v0.1.0 — 2026-12-04
 

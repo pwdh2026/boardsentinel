@@ -34,7 +34,7 @@
 - [x] Ubuntu + Windows CI
 - [x] DeepSeek `deepseek-flash` 解释层验证记录
 - [x] 真实开源工程验证（50/50 命名网络与官方 netlist 一致）
-- [x] v0.1.0 Release
+- [x] v0.1.1 Release
 
 ## 提交前最后 30 分钟
 
