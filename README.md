@@ -131,6 +131,7 @@ boardsentinel mcp   # read-only stdio MCP server
 
 - [开发日志 01](docs/devlog-01.md)：为什么 AI 改板后需要发布闸门。
 - [提交前检查清单](docs/submission-checklist.md) 与 [Changelog](CHANGELOG.md)。
+- [演示视频执行单](docs/recording-guide.md) 与标题/结尾卡（`docs/assets/title-card.png`、`end-card.png`）。
 
 ## 专家对标
 

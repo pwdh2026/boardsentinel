@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>BoardSentinel title</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden}
+  body{font-family:'Microsoft YaHei','PingFang SC',sans-serif;color:#e6edf3;
+       background:radial-gradient(1200px 700px at 78% 18%,rgba(33,110,255,.35),transparent 60%),
+                  radial-gradient(900px 600px at 12% 88%,rgba(0,220,200,.18),transparent 60%),
+                  linear-gradient(135deg,#0b1020 0%,#111a33 55%,#0a1328 100%);
+       display:flex;align-items:center;padding:0 120px}
+  .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(circle at 50% 45%,#000 0%,transparent 78%)}
+  .wrap{position:relative;width:100%}
+  .eyebrow{font-size:25px;letter-spacing:.06em;color:#8fb4ff;margin-bottom:26px}
+  h1{font-size:112px;line-height:1.02;margin:0;letter-spacing:-.03em}
+  h1 .en{color:#fff}
+  h1 .zh{color:#7dd3fc}
+  .tagline{font-size:37px;color:#c9d7ee;margin:30px 0 28px}
+  .bullets{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:54px}
+  .chip{border:1px solid rgba(125,211,252,.34);background:rgba(125,211,252,.08);color:#c9e8ff;border-radius:999px;padding:11px 20px;font-size:22px}
+  .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.14);padding-top:24px;font-size:22px;color:#9fb0c9}
+  .foot b{color:#e6edf3;font-weight:600}
+  .accent{position:absolute;right:-40px;top:-80px;width:520px;height:520px;border-radius:50%;border:1px solid rgba(125,211,252,.22);box-shadow:0 0 120px rgba(33,110,255,.25) inset}
+  .accent:after{content:"";position:absolute;inset:70px;border-radius:50%;border:1px dashed rgba(125,211,252,.18)}
+</style></head>
+<body><div class="grid"></div><div class="accent"></div>
+<main class="wrap">
+  <div class="eyebrow">嘉立创EDA AI 驱动硬件开发工具生态热身赛 · 工具生态赛道</div>
+  <h1><span class="en">BoardSentinel</span><br><span class="zh">改版哨兵</span></h1>
+  <p class="tagline">AI 改板之后，谁敢直接发板？</p>
+  <div class="bullets">
+    <span class="chip">.eprj3 语义 diff</span>
+    <span class="chip">原理图—PCB—BOM 核验</span>
+    <span class="chip">交付包结构核验</span>
+    <span class="chip">CI 发布闸门</span>
+  </div>
+  <div class="foot">
+    <span><b>github.com/pwdh2026/boardsentinel</b></span>
+    <span>v0.1.1 · 4 cases · 45 tests · MIT</span>
+  </div>
+</main>
+</body></html>
